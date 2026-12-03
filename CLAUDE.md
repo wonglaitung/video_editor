@@ -31,7 +31,8 @@ video_editor/
 ├── requirements.txt      # 依赖：moviepy>=1.0.3
 └── .claude/skills/       # Claude Code 技能定义
     ├── video-clip.md     # /video-clip 技能
-    └── video-compress.md # /video-compress 技能
+    ├── video-compress.md # /video-compress 技能
+    └── video-to-gif.md   # /video-to-gif 技能
 ```
 
 ## 核心功能
