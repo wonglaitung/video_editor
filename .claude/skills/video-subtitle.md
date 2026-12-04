@@ -108,9 +108,11 @@ Image.new("RGBA", (int(sys.argv[1]), 4), (62, 166, 255, 230)).save("/tmp/fill.pn
 PY
 D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 in.mp4)
 ffmpeg -y -i in.mp4 -i /tmp/fill.png -filter_complex \
-  "[0:v]drawbox=x=0:y=0:w=iw:h=4:color=black@0.22:t=fill[bg];[bg][1:v]overlay=x='-w+w*t/$D':y=0:eval=frame:format=auto[v]" \
-  -map "[v]" -map 0:a -c:v libx264 -crf 20 -preset medium -c:a copy out.mp4
+  "[0:v]drawbox=x=0:y=0:w=iw:h=4:color=black@0.22:t=fill[bg];[bg][1:v]overlay=x='-w+w*t/$D':y=0:eval=frame,format=yuv420p[v]" \
+  -map "[v]" -map 0:a -c:v libx264 -crf 20 -preset medium -pix_fmt yuv420p -movflags +faststart -c:a copy out.mp4
 ```
+
+**必须加 `format=yuv420p` / `-pix_fmt yuv420p`**：叠加带透明通道的 PNG 会让输出变成 `yuv444p`（High 4:4:4），多数播放器和手机会报"编码错误"或无法播放。
 
 原理：填充图为一条全宽色条，`overlay` 的 `x=-w+w*t/D` 让它从左向右滑出，屏幕可见宽度即为 `W*t/D`。`(62,166,255,230)` 是 #3EA6FF、约 90% 不透明；底轨为 `black@0.22`。追求更精致可换成圆角/渐变填充图（Pillow 生成）。
 
