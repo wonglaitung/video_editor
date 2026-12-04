@@ -1,6 +1,6 @@
 ---
 name: video-subtitle
-description: 视频拼接、语音识别生成字幕、校对优化、烧录硬字幕，并支持局部变速后按新时间轴重定时字幕
+description: 视频拼接、语音识别生成字幕、校对优化、烧录硬字幕，支持局部变速后按新时间轴重定时字幕，并可叠加顶部进度条
 userInvocable: true
 ---
 
@@ -95,13 +95,45 @@ python3 subtitle_tools.py retime 合集_优化.srt 合集_慢放.srt --segments 
 
 `--segments` 的时间是**原始时间轴**，`speed<1` 表示放慢，`1.0` 为原速；`end` 表示直到字幕结尾。变速后重新执行第 4 步烧录。
 
-### 6. 抽帧验证
+### 6. 顶部进度条
+
+在画面顶部叠加随播放增长的细线：半透明底轨 + 主色填充。**不要用 `drawbox` 的 `w` 表达式做动画**——`drawbox` 里的 `t` 是粗细，不是时间戳，宽度不会变化（会一直是满宽）。要用 `overlay` 的逐帧 `x` 表达式。
+
+```bash
+W=$(ffprobe -v error -select_streams v:0 -show_entries stream=width -of csv=p=0 in.mp4)
+python3 - "$W" <<'PY'
+import sys
+from PIL import Image
+Image.new("RGBA", (int(sys.argv[1]), 4), (62, 166, 255, 230)).save("/tmp/fill.png")
+PY
+D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 in.mp4)
+ffmpeg -y -i in.mp4 -i /tmp/fill.png -filter_complex \
+  "[0:v]drawbox=x=0:y=0:w=iw:h=4:color=black@0.22:t=fill[bg];[bg][1:v]overlay=x='-w+w*t/$D':y=0:eval=frame:format=auto[v]" \
+  -map "[v]" -map 0:a -c:v libx264 -crf 20 -preset medium -c:a copy out.mp4
+```
+
+原理：填充图为一条全宽色条，`overlay` 的 `x=-w+w*t/D` 让它从左向右滑出，屏幕可见宽度即为 `W*t/D`。`(62,166,255,230)` 是 #3EA6FF、约 90% 不透明；底轨为 `black@0.22`。追求更精致可换成圆角/渐变填充图（Pillow 生成）。
+
+验证：抽帧后统计顶部第 1 行的蓝色像素宽度，应约等于 `t/D`：
+
+```python
+from PIL import Image
+im = Image.open("/tmp/frame.png").convert("RGBA"); W = im.size[0]
+run = 0
+for x in range(W):
+    r, g, b, a = im.getpixel((x, 1))
+    if b > 150 and b > r + 30 and g > 100:
+        run = x + 1
+print(run / W)
+```
+
+### 7. 抽帧验证
 
 ```bash
 ffmpeg -y -ss <时间点> -i 合集_慢放_字幕.mp4 -frames:v 1 /tmp/check.png
 ```
 
-逐点检查字幕与画面/语音是否同步、是否溢出屏幕。
+逐点检查字幕与画面/语音是否同步、是否溢出屏幕；若有进度条，同时核对其长度。
 
 ## 输出建议命名
 
@@ -109,6 +141,7 @@ ffmpeg -y -ss <时间点> -i 合集_慢放_字幕.mp4 -frames:v 1 /tmp/check.png
 - `<名称>_优化.srt`：优化后字幕
 - `<名称>_字幕.mp4`：烧录版
 - `<名称>_慢放.mp4` / `<名称>_慢放.srt` / `<名称>_慢放_字幕.mp4`：变速版
+- `<名称>_进度.mp4`：带顶部进度条的成片
 
 ## 经验阈值
 
@@ -116,6 +149,7 @@ ffmpeg -y -ss <时间点> -i 合集_慢放_字幕.mp4 -frames:v 1 /tmp/check.png
 - 只合并不降速时，CPS 不会下降；要真正"变慢"必须放慢视频或精简文案。
 - 局部放慢会改变后续所有时间点，必须用 `retime` 同步字幕。
 - `atempo` 范围 0.5–100；低于 0.5 需链式拆分。
+- 动画叠加（进度条等）必须用 `overlay` 的 `x/y` 表达式并 `eval=frame`；`drawbox/crop` 的尺寸参数不随时间变化。
 
 ## 依赖
 
