@@ -52,9 +52,16 @@ video_editor/
     │   ├── scripts/subtitle_tools.py
     │   ├── scripts/progress_bar.py
     │   └── references/pitfalls.md
-    └── video-dub/           # TTS 配音 + 按配音重排画面
+    ├── video-dub/           # TTS 配音 + 按配音重排画面
+    │   ├── SKILL.md
+    │   └── scripts/dub.py
+    └── video-explainer/     # 从分镜生成教程视频
         ├── SKILL.md
-        └── scripts/dub.py
+        ├── scripts/generate.py
+        ├── scripts/tts.py
+        ├── scripts/render_pillow.py
+        ├── scripts/compose.py
+        └── templates/storyboard.example.json
 ```
 
 ## 技能一览
@@ -66,6 +73,7 @@ video_editor/
 | `/video-to-gif` | 视频转 GIF，控制体积 | `/video-to-gif in.mp4 -w 480 -r 10` |
 | `/video-subtitle` | 语音识别生成字幕、优化、烧录、变速重定时、进度条 | `/video-subtitle in.mp4` |
 | `/video-dub` | TTS 统一语速配音并按配音重排画面 | `/video-dub --video in.mp4 --srt in.srt --output out.mp4` |
+| `/video-explainer` | 从分镜 JSON 从头生成教程视频 | `/video-explainer --storyboard story.json --out out.mp4` |
 
 ## 命令行用法
 
@@ -141,8 +149,18 @@ python3 .claude/skills/video-dub/scripts/dub.py --video 合集_原.mp4 --srt 合
 
 会以统一语速合成配音，按每条配音时长重排画面，重建字幕、叠加进度条并混音。语速用 `--rate "+45%"` 调整，音色用 `--voice`。
 
+### 从分镜生成教程视频
+
+```bash
+python3 .claude/skills/video-explainer/scripts/generate.py \
+  --storyboard .claude/skills/video-explainer/templates/storyboard.example.json --out 成片.mp4
+```
+
+分镜 JSON 的每段包含 `narration`（旁白）和 `visual`（`title`/`bullets`/`image`/`chart`/`code`）。脚本按旁白时长渲染画面，自动完成配音、字幕、进度条与合成。TTS 用 `--tts auto|cosyvoice2|piper|edge` 切换。
+
 ## 典型流程
 
+- **从头生成教程**：写分镜 JSON → `video-explainer` 配音+渲染+合成。
 - **教程字幕**：拼接 → Whisper 识别 → 校对/优化 → 烧录 → 抽帧验证。
 - **节奏太赶**：局部放慢视频 → `retime` 字幕 → 重新烧录。
 - **重新配音**：准备干净视频与同时间轴字幕 → `dub.py` 统一语速配音并重排画面。

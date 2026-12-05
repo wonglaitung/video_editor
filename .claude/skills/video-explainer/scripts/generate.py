@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""
+教程视频生成编排器：分镜 JSON -> TTS -> Pillow 渲染 -> 合成
+
+用法:
+    python3 generate.py --storyboard story.json --out final.mp4
+    python3 generate.py --storyboard story.json --out final.mp4 --tts edge
+"""
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+import soundfile as sf
+
+from compose import build_srt, concat_audio, concat_videos, finalize, add_bgm
+from render_pillow import render_slide
+from tts import synthesize
+
+
+def parse_resolution(value, default=(1920, 1080)):
+    if not value:
+        return default
+    if isinstance(value, (list, tuple)) and len(value) == 2:
+        return int(value[0]), int(value[1])
+    if isinstance(value, str) and "x" in value:
+        w, h = value.lower().split("x", 1)
+        return int(w), int(h)
+    return default
+
+
+def even(value):
+    return value if value % 2 == 0 else value - 1
+
+
+def main():
+    parser = argparse.ArgumentParser(description="从分镜生成教程视频")
+    parser.add_argument("--storyboard", required=True)
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--tts", default="auto", help="auto/cosyvoice2/piper/edge/command")
+    parser.add_argument("--voice", default=None, help="edge 音色或 CosyVoice 说话人")
+    parser.add_argument("--tts-rate", default=None, help="edge 语速，如 +10%%")
+    parser.add_argument("--tts-model", default=None, help="本地 TTS 模型路径/目录")
+    parser.add_argument("--speaker", default=None, help="CosyVoice2 说话人")
+    parser.add_argument("--tts-command", default=None, help="自定义 TTS 命令模板")
+    parser.add_argument("--resolution", default=None)
+    parser.add_argument("--fps", type=int, default=0)
+    parser.add_argument("--theme", default=None)
+    parser.add_argument("--tail", type=float, default=0.25, help="每段结尾留白秒数")
+    parser.add_argument("--font", default="Noto Sans CJK SC")
+    parser.add_argument("--font-size", type=int, default=22)
+    parser.add_argument("--crf", default="20")
+    parser.add_argument("--preset", default="medium")
+    parser.add_argument("--no-progress", action="store_true")
+    parser.add_argument("--bgm", default=None)
+    parser.add_argument("--bgm-volume", type=float, default=0.15)
+    parser.add_argument("--keep-work", action="store_true")
+    args = parser.parse_args()
+
+    data = json.load(open(args.storyboard, encoding="utf-8"))
+    segments_in = data.get("segments") or []
+    if not segments_in:
+        sys.exit("分镜为空")
+
+    width, height = parse_resolution(args.resolution or data.get("resolution"))
+    width, height = even(width), even(height)
+    fps = args.fps or int(data.get("fps", 30))
+    theme = args.theme or data.get("theme", "dark")
+    work = tempfile.mkdtemp(prefix="explainer_")
+    print(f"segments={len(segments_in)} {width}x{height}@{fps} theme={theme} work={work}")
+
+    segments = []
+    start = 0.0
+    for i, item in enumerate(segments_in, 1):
+        narration = item.get("narration") or item.get("text") or ""
+        visual = item.get("visual") or {"type": "bullets", "title": narration[:16], "items": [narration]}
+        audio = os.path.join(work, f"seg_{i:02d}.wav")
+        used = synthesize(
+            narration, audio, engine=args.tts,
+            voice=args.voice or data.get("voice"),
+            rate=args.tts_rate, model=args.tts_model,
+            speaker=args.speaker, command=args.tts_command,
+        )
+        info = sf.info(audio)
+        audio_dur = info.frames / info.samplerate
+        total = audio_dur + args.tail
+
+        png = os.path.join(work, f"seg_{i:02d}.png")
+        render_slide(visual, size=(width, height), theme_name=theme, index=i, total=len(segments_in)).save(png)
+
+        seg_video = os.path.join(work, f"seg_{i:02d}.mp4")
+        vf = f"scale={width}:{height},fade=t=in:st=0:d=0.25,format=yuv420p"
+        subprocess.run([
+            "ffmpeg", "-y", "-loop", "1", "-framerate", str(fps), "-i", png,
+            "-t", f"{total:.3f}", "-vf", vf, "-an",
+            "-c:v", "libx264", "-crf", args.crf, "-preset", "veryfast",
+            "-pix_fmt", "yuv420p", "-r", str(fps), seg_video,
+        ], check=True)
+
+        segments.append({
+            "audio": audio, "audio_dur": audio_dur, "total": total,
+            "start": start, "text": narration, "video": seg_video,
+        })
+        start += total
+        print(f"seg {i:>2}/{len(segments_in)} tts={used} audio={audio_dur:5.2f}s total={total:5.2f}s")
+
+    video = os.path.join(work, "video.mp4")
+    concat_videos([s["video"] for s in segments], video)
+
+    audio = os.path.join(work, "audio.wav")
+    concat_audio(segments, audio)
+    if args.bgm:
+        mixed = os.path.join(work, "audio_bgm.wav")
+        add_bgm(audio, args.bgm, mixed, volume=args.bgm_volume, duration=start)
+        audio = mixed
+
+    srt = os.path.join(work, "sub.srt")
+    build_srt(segments, srt)
+
+    finalize(
+        video, audio, srt, args.out, progress=not args.no_progress,
+        font=args.font, font_size=args.font_size, crf=args.crf, preset=args.preset,
+        workdir=work,
+    )
+    out_srt = os.path.splitext(args.out)[0] + ".srt"
+    with open(out_srt, "w", encoding="utf-8") as f:
+        f.write(open(srt, encoding="utf-8").read())
+
+    print(f"done -> {args.out} ({start:.2f}s), srt -> {out_srt}")
+    if not args.keep_work:
+        import shutil
+        shutil.rmtree(work, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main()

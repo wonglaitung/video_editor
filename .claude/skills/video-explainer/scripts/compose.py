@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""合成：拼接视频/音频、生成 SRT、烧录字幕、叠加进度条、混音"""
+
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+SR = 44100
+PROGRESS = Path(__file__).resolve().parents[2] / "video-subtitle" / "scripts" / "progress_bar.py"
+
+
+def run(cmd):
+    subprocess.run(cmd, check=True)
+
+
+def concat_videos(paths, out):
+    with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
+        for path in paths:
+            f.write(f"file '{os.path.abspath(path)}'\n")
+        list_path = f.name
+    try:
+        run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", list_path, "-c", "copy", out])
+    finally:
+        os.remove(list_path)
+
+
+def concat_audio(segments, out):
+    tracks = []
+    for seg in segments:
+        data, sr = sf.read(seg["audio"], dtype="float32", always_2d=True)
+        if data.shape[1] == 1:
+            data = np.repeat(data, 2, axis=1)
+        target = int(round(seg["total"] * SR))
+        if len(data) > target:
+            data = data[:target]
+        else:
+            data = np.pad(data, ((0, target - len(data)), (0, 0)))
+        tracks.append(data)
+    mixed = np.concatenate(tracks, axis=0) if tracks else np.zeros((1, 2), dtype=np.float32)
+    peak = float(np.max(np.abs(mixed))) or 1.0
+    mixed = mixed / peak * 0.89
+    sf.write(out, mixed, SR, subtype="PCM_16")
+
+
+def add_bgm(audio, bgm, out, volume=0.15, duration=None):
+    cmd = ["ffmpeg", "-y", "-i", audio, "-stream_loop", "-1", "-i", bgm,
+           "-filter_complex", f"[1:a]volume={volume}[b];[0:a][b]amix=inputs=2:duration=first:dropout_transition=0[a]",
+           "-map", "[a]"]
+    if duration:
+        cmd += ["-t", f"{duration:.3f}"]
+    cmd += ["-ar", str(SR), "-ac", "2", out]
+    run(cmd)
+
+
+def build_srt(segments, out):
+    def ts(ms):
+        ms = max(0, int(round(ms)))
+        h, ms = divmod(ms, 3600000)
+        m, ms = divmod(ms, 60000)
+        s, ms = divmod(ms, 1000)
+        return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+    with open(out, "w", encoding="utf-8") as f:
+        for i, seg in enumerate(segments, 1):
+            start = seg["start"] * 1000
+            end = (seg["start"] + seg["audio_dur"]) * 1000
+            f.write(f"{i}\n{ts(start)} --> {ts(end)}\n{seg['text']}\n\n")
+
+
+def burn_subs(video, srt, out, font="Noto Sans CJK SC", font_size=22, crf="20", preset="medium"):
+    style = (
+        f"FontName={font},FontSize={font_size},PrimaryColour=&H00FFFFFF,"
+        "OutlineColour=&H00000000,BorderStyle=1,Outline=1,Shadow=1,MarginV=18"
+    )
+    run([
+        "ffmpeg", "-y", "-i", video, "-vf", f"subtitles={os.path.abspath(srt)}:force_style='{style}'",
+        "-an", "-c:v", "libx264", "-crf", crf, "-preset", preset, "-pix_fmt", "yuv420p", out,
+    ])
+
+
+def mux(video, audio, out):
+    run([
+        "ffmpeg", "-y", "-i", video, "-i", audio, "-map", "0:v", "-map", "1:a",
+        "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", out,
+    ])
+
+
+def finalize(video, audio, srt, out, progress=True, font="Noto Sans CJK SC", font_size=22,
+             crf="20", preset="medium", workdir=None):
+    workdir = workdir or tempfile.mkdtemp(prefix="explainer_")
+    video_sub = os.path.join(workdir, "video_sub.mp4")
+    burn_subs(video, srt, video_sub, font=font, font_size=font_size, crf=crf, preset=preset)
+    if progress:
+        run([
+            sys.executable, str(PROGRESS), video_sub, out,
+            "--audio", audio, "--crf", crf, "--preset", preset,
+        ])
+    else:
+        mux(video_sub, audio, out)

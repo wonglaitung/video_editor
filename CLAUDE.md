@@ -27,7 +27,7 @@ python3 .claude/skills/video-compress/scripts/video_compressor.py input.mp4 -b 5
 ```
 video_editor/
 ├── README.md             # 技能与用法说明
-├── requirements.txt      # 依赖：moviepy>=2.0.0、Pillow
+├── requirements.txt      # 依赖：moviepy>=2.0.0、Pillow、numpy、soundfile
 └── .claude/skills/       # Claude Code 技能定义（目录 + SKILL.md + scripts）
     ├── video-clip/
     │   ├── SKILL.md
@@ -42,9 +42,16 @@ video_editor/
     │   ├── scripts/subtitle_tools.py   # 优化/评估/重定时
     │   ├── scripts/progress_bar.py     # 顶部进度条
     │   └── references/pitfalls.md      # 经验与踩坑
-    └── video-dub/                      # TTS 配音 + 按配音重排画面
+    ├── video-dub/                      # TTS 配音 + 按配音重排画面
+    │   ├── SKILL.md
+    │   └── scripts/dub.py
+    └── video-explainer/                # 从分镜生成教程视频
         ├── SKILL.md
-        └── scripts/dub.py
+        ├── scripts/generate.py         # 编排
+        ├── scripts/tts.py              # TTS 引擎抽象
+        ├── scripts/render_pillow.py    # 图文/图表渲染
+        ├── scripts/compose.py          # 合成
+        └── templates/storyboard.example.json
 ```
 
 ## 核心功能
@@ -71,6 +78,9 @@ video_editor/
 ### .claude/skills/video-dub/scripts/dub.py
 - TTS 统一语速配音，按配音时长重排画面，重建字幕/进度条并混音
 
+### .claude/skills/video-explainer/scripts/generate.py
+- 读取分镜 JSON，调用 `tts.py` 配音、`render_pillow.py` 渲染画面、`compose.py` 合成输出
+
 ## 技能调用
 
-用户可通过 `/video-clip`、`/video-compress`、`/video-to-gif`、`/video-subtitle`、`/video-dub` 技能直接调用功能，详见 `.claude/skills/` 目录与 `README.md`。
+用户可通过 `/video-clip`、`/video-compress`、`/video-to-gif`、`/video-subtitle`、`/video-dub`、`/video-explainer` 技能直接调用功能，详见 `.claude/skills/` 目录与 `README.md`。

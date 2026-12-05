@@ -1,0 +1,21 @@
+{
+  "title": "示例教程",
+  "resolution": [1920, 1080],
+  "fps": 30,
+  "theme": "dark",
+  "voice": "zh-CN-XiaoxiaoNeural",
+  "segments": [
+    {
+      "narration": "今天用三分钟讲清楚三个要点。",
+      "visual": {"type": "title", "text": "三个要点", "subtitle": "快速入门教程"}
+    },
+    {
+      "narration": "第一，先定边界；第二，写清流程；第三，用数据说话。",
+      "visual": {"type": "bullets", "title": "三个要点", "items": ["先定边界", "写清流程", "用数据说话"]}
+    },
+    {
+      "narration": "可以看到，改完之后效率有明显提升。",
+      "visual": {"type": "chart", "title": "效率对比", "chart": "bar", "data": [17, 27, 29], "labels": ["改前", "方案A", "方案B"]}
+    }
+  ]
+}
