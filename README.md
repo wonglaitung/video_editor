@@ -1,0 +1,152 @@
+# 视频编辑工具集
+
+基于 MoviePy 与 ffmpeg 的视频处理工具，提供剪辑、压缩、转 GIF、字幕生成/烧录、变速、顶部进度条、TTS 配音等能力。功能以 **Claude Code 技能**（`.claude/skills/`）和命令行脚本两种方式提供。
+
+## 环境依赖
+
+必需：
+
+- `ffmpeg` / `ffprobe`（需在 PATH 中）
+- `python3`
+
+安装基础依赖：
+
+```bash
+pip install -r requirements.txt   # moviepy>=2.0.0、Pillow
+```
+
+按需安装：
+
+```bash
+# 字幕识别（较大，含 torch）
+pip install openai-whisper
+
+# TTS 配音（在线，需联网）
+pip install edge-tts numpy soundfile
+
+# GIF 有损压缩（可选）
+sudo apt install gifsicle          # Debian/Ubuntu
+brew install gifsicle              # macOS
+mkdir -p /tmp/gifsicle && cd /tmp/gifsicle && npm init -y && npm i gifsicle  # 无 sudo
+```
+
+中文字幕需要中文字体（如 `Noto Sans CJK SC`），可用 `fc-list :lang=zh family` 查看。
+
+## 目录结构
+
+```
+video_editor/
+├── video_clipper.py      # 视频剪辑：提取多个片段并合并
+├── video_compressor.py   # 视频压缩：目标大小或码率
+├── README.md
+├── requirements.txt
+└── .claude/skills/
+    ├── video-clip/          # 剪辑/拼接
+    ├── video-compress/      # 压缩
+    ├── video-to-gif/        # 转 GIF
+    ├── video-subtitle/      # 字幕识别/优化/烧录/变速/进度条
+    │   ├── scripts/subtitle_tools.py
+    │   ├── scripts/progress_bar.py
+    │   └── references/pitfalls.md
+    └── video-dub/           # TTS 配音 + 按配音重排画面
+        └── scripts/dub.py
+```
+
+## 技能一览
+
+| 技能 | 用途 | 触发示例 |
+|---|---|---|
+| `/video-clip` | 剪辑多个片段并合并；整段无损拼接 | `/video-clip in.mp4 -c 0:10-0:30` |
+| `/video-compress` | 压缩到目标大小或指定码率 | `/video-compress in.mp4 -s 50m` |
+| `/video-to-gif` | 视频转 GIF，控制体积 | `/video-to-gif in.mp4 -w 480 -r 10` |
+| `/video-subtitle` | 语音识别生成字幕、优化、烧录、变速重定时、进度条 | `/video-subtitle in.mp4` |
+| `/video-dub` | TTS 统一语速配音并按配音重排画面 | `/video-dub --video in.mp4 --srt in.srt --output out.mp4` |
+
+## 命令行用法
+
+### 剪辑
+
+```bash
+python3 video_clipper.py input.mp4 -c 0:10-0:30 -c 1:00-1:30 -o output.mp4
+```
+
+时间格式支持 `30`、`1:30`、`0:01:30`。
+
+### 压缩
+
+```bash
+python3 video_compressor.py input.mp4 -s 50m      # 目标 50MB
+python3 video_compressor.py input.mp4 -b 500k     # 指定码率
+```
+
+### 拼接（无裁剪）
+
+```bash
+printf "file '1.mp4'\nfile '2.mp4'\nfile '3.mp4'\n" > concat.txt
+ffmpeg -y -f concat -safe 0 -i concat.txt -c copy 合集.mp4
+```
+
+各段分辨率、编码、帧率需一致。
+
+### 转 GIF
+
+```bash
+# 两遍调色板法（画质/体积更优）
+ffmpeg -y -i in.mp4 -vf "fps=10,scale=480:-1:flags=lanczos,palettegen=max_colors=128:stats_mode=diff" /tmp/pal.png
+ffmpeg -y -i in.mp4 -i /tmp/pal.png -lavfi "fps=10,scale=480:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=none" -gifflags +transdiff -loop 0 out.gif
+gifsicle -O3 --lossy=80 -o out.gif out.gif     # 可选
+```
+
+### 字幕
+
+```bash
+# 1. 识别
+whisper in.mp4 --language Chinese --model medium --task transcribe --output_format srt --output_dir . --fp16 False
+
+# 2. 优化 + 评估阅读速度
+python3 .claude/skills/video-subtitle/scripts/subtitle_tools.py optimize in.srt in_优化.srt
+python3 .claude/skills/video-subtitle/scripts/subtitle_tools.py cps in_优化.srt
+
+# 3. 烧录
+ffmpeg -y -i in.mp4 -vf "subtitles=in_优化.srt:force_style='FontName=Noto Sans CJK SC,FontSize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,Outline=1,Shadow=1,MarginV=18'" -c:v libx264 -crf 20 -preset medium -c:a copy in_字幕.mp4
+```
+
+### 变速后重定时字幕
+
+```bash
+python3 .claude/skills/video-subtitle/scripts/subtitle_tools.py retime in.srt out.srt --segments "0-10:0.8,10-20:1.0,20-end:0.8"
+```
+
+`--segments` 使用原始时间轴，`speed<1` 放慢、`1.0` 原速、`end` 表示到字幕结尾。
+
+### 顶部进度条
+
+```bash
+python3 .claude/skills/video-subtitle/scripts/progress_bar.py in.mp4 out.mp4
+python3 .claude/skills/video-subtitle/scripts/progress_bar.py in.mp4 out.mp4 --color FF7A45 --height 6
+```
+
+默认 4px、蓝色 #3EA6FF、半透明底轨；输出强制 `yuv420p` 以兼容播放器。
+
+### TTS 配音
+
+```bash
+python3 .claude/skills/video-dub/scripts/dub.py --video 合集_原.mp4 --srt 合集_原.srt --output 合集_配音版.mp4
+```
+
+会以统一语速合成配音，按每条配音时长重排画面，重建字幕、叠加进度条并混音。语速用 `--rate "+45%"` 调整，音色用 `--voice`。
+
+## 典型流程
+
+- **教程字幕**：拼接 → Whisper 识别 → 校对/优化 → 烧录 → 抽帧验证。
+- **节奏太赶**：局部放慢视频 → `retime` 字幕 → 重新烧录。
+- **重新配音**：准备干净视频与同时间轴字幕 → `dub.py` 统一语速配音并重排画面。
+- **做动图**：确定分辨率/帧率 → 两遍调色板 → 可选 gifsicle 有损。
+
+## 注意事项
+
+- 叠加透明 PNG（进度条等）必须 `format=yuv420p` / `-pix_fmt yuv420p`，否则可能变成 `yuv444p` 导致播放器报编码错误。
+- `drawbox` 的宽度不随时间变化，动画用 `overlay` 的逐帧 `x/y` 表达式。
+- Whisper 可能漏段或错断句，务必检查时间轴空白并交叉核对。
+- 变速会改变其后所有时间点，字幕必须用 `retime` 同步。
+- 更多经验见 `.claude/skills/video-subtitle/references/pitfalls.md`。

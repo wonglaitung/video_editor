@@ -1,7 +1,6 @@
 ---
 name: video-to-gif
 description: 将视频转换为 GIF，支持分辨率/帧率/颜色数调节以控制体积，并可选用 gifsicle 有损压缩
-userInvocable: true
 ---
 
 # 视频转 GIF

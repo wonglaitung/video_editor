@@ -1,7 +1,6 @@
 ---
 name: video-clip
 description: 从视频中剪辑多个片段并合并成一个完整视频
-userInvocable: true
 ---
 
 # 视频剪辑
@@ -74,6 +73,17 @@ python3 video_clipper.py "input.mp4" -c 10-30 -c 60-90 -o "highlight.mp4"
 ```bash
 python3 video_clipper.py "movie.mp4" -c 0:01:00-0:02:30 -c 0:05:00-0:07:00
 ```
+
+## 整段拼接（可选）
+
+若只是把多个参数一致的视频按顺序首尾相接、不做裁剪，用 ffmpeg 无损拼接更合适：
+
+```bash
+printf "file '1.mp4'\nfile '2.mp4'\nfile '3.mp4'\n" > concat.txt
+ffmpeg -y -f concat -safe 0 -i concat.txt -c copy 合集.mp4
+```
+
+各段分辨率、编码、帧率需一致；不一致时改用本技能的裁剪合并流程（会重新编码）。
 
 ## 依赖
 

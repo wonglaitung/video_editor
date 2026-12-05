@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 项目概述
 
-视频编辑工具集，基于 MoviePy 库，提供视频剪辑和压缩功能。
+视频编辑工具集，基于 MoviePy 与 ffmpeg，提供剪辑、压缩、转 GIF、字幕生成/烧录、TTS 配音等能力（以 Claude Code 技能形式组织）。
 
 ## 常用命令
 
@@ -28,13 +28,20 @@ python video_compressor.py input.mp4 -b 500k
 video_editor/
 ├── video_clipper.py      # 视频剪辑：提取多个片段并合并
 ├── video_compressor.py   # 视频压缩：支持目标大小或码率
-├── subtitle_tools.py     # 字幕优化、阅读速度评估、变速重定时
+├── README.md             # 技能与用法说明
 ├── requirements.txt      # 依赖：moviepy>=2.0.0、Pillow
-└── .claude/skills/       # Claude Code 技能定义
-    ├── video-clip.md     # /video-clip 技能
-    ├── video-compress.md # /video-compress 技能
-    ├── video-to-gif.md   # /video-to-gif 技能
-    └── video-subtitle.md # /video-subtitle 技能
+└── .claude/skills/       # Claude Code 技能定义（目录 + SKILL.md）
+    ├── video-clip/SKILL.md          # 剪辑/拼接
+    ├── video-compress/SKILL.md      # 压缩
+    ├── video-to-gif/SKILL.md        # 转 GIF
+    ├── video-subtitle/              # 字幕
+    │   ├── SKILL.md
+    │   ├── scripts/subtitle_tools.py   # 优化/评估/重定时
+    │   ├── scripts/progress_bar.py     # 顶部进度条
+    │   └── references/pitfalls.md      # 经验与踩坑
+    └── video-dub/                   # TTS 配音 + 按配音重排画面
+        ├── SKILL.md
+        └── scripts/dub.py
 ```
 
 ## 核心功能
@@ -50,11 +57,17 @@ video_editor/
 - `calculate_optimal_resolution()`: 根据码率计算最佳分辨率
 - `compress_video()`: 压缩视频，支持画质优化
 
-### subtitle_tools.py
+### .claude/skills/video-subtitle/scripts/subtitle_tools.py
 - `optimize`: 合并碎句、限制行宽、保证最短显示时长
 - `cps`: 评估字幕阅读速度（字/秒），超标返回非零
 - `retime`: 按变速分段将字幕迁移到新时间轴
 
+### .claude/skills/video-subtitle/scripts/progress_bar.py
+- 顶部进度条叠加，强制 `yuv420p`，支持 `--audio copy|none|<path>`
+
+### .claude/skills/video-dub/scripts/dub.py
+- TTS 统一语速配音，按配音时长重排画面，重建字幕/进度条并混音
+
 ## 技能调用
 
-用户可通过 `/video-clip`、`/video-compress`、`/video-to-gif`、`/video-subtitle` 技能直接调用功能，详见 `.claude/skills/` 目录。
+用户可通过 `/video-clip`、`/video-compress`、`/video-to-gif`、`/video-subtitle`、`/video-dub` 技能直接调用功能，详见 `.claude/skills/` 目录与 `README.md`。

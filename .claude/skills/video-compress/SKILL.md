@@ -1,7 +1,6 @@
 ---
 name: video-compress
 description: 压缩视频文件大小，支持指定目标大小自动计算码率，优先保持画质
-userInvocable: true
 ---
 
 # 视频压缩
