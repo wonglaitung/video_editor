@@ -60,6 +60,8 @@ def main():
     parser.add_argument("--transition-duration", type=float, default=0.2)
     parser.add_argument("--bgm", default=None)
     parser.add_argument("--bgm-volume", type=float, default=0.15)
+    parser.add_argument("--bgm-fade", type=float, default=1.0)
+    parser.add_argument("--no-duck", action="store_true", help="背景乐不按旁白自动闪避")
     parser.add_argument("--keep-work", action="store_true")
     args = parser.parse_args()
 
@@ -115,7 +117,11 @@ def main():
             ], check=True)
         else:
             png = os.path.join(work, f"seg_{i:02d}.png")
-            render_slide(visual, size=(width, height), theme_name=theme, index=i, total=len(segments_in)).save(png)
+            if visual.get("type") == "chart" and visual.get("engine") == "matplotlib":
+                import render_mpl
+                render_mpl.render_png(visual, size=(width, height), theme_name=theme, out=png)
+            else:
+                render_slide(visual, size=(width, height), theme_name=theme, index=i, total=len(segments_in)).save(png)
             subprocess.run([
                 "ffmpeg", "-y", "-loop", "1", "-framerate", str(fps), "-i", png,
                 "-t", f"{total:.3f}", "-vf", vf, "-an",
@@ -137,7 +143,8 @@ def main():
     concat_audio(segments, audio)
     if args.bgm:
         mixed = os.path.join(work, "audio_bgm.wav")
-        add_bgm(audio, args.bgm, mixed, volume=args.bgm_volume, duration=start)
+        add_bgm(audio, args.bgm, mixed, volume=args.bgm_volume, duration=start,
+                duck=not args.no_duck, fade=args.bgm_fade)
         audio = mixed
 
     srt = os.path.join(work, "sub.srt")

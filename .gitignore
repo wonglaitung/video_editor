@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# 本地媒体与生成产物
+/黑科技*/
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.gif
+*.wav
+*.mp3
+*.m4a
+*.srt
+*.ass
+
+# 临时输出
+/out/
+/tmp/

@@ -27,7 +27,11 @@ python3 .claude/skills/video-compress/scripts/video_compressor.py input.mp4 -b 5
 ```
 video_editor/
 ├── README.md             # 技能与用法说明
-├── requirements.txt      # 依赖：moviepy>=2.0.0、Pillow、numpy、soundfile
+├── requirements.txt      # 依赖：moviepy、Pillow、numpy、soundfile、matplotlib
+├── .gitignore            # 忽略媒体与生成产物
+├── tests/
+│   ├── smoke.sh
+│   └── fixtures/storyboard.smoke.json
 └── .claude/skills/       # Claude Code 技能定义（目录 + SKILL.md + scripts）
     ├── video-clip/
     │   ├── SKILL.md
@@ -48,11 +52,14 @@ video_editor/
     └── video-explainer/                # 从分镜生成教程视频
         ├── SKILL.md
         ├── scripts/generate.py         # 编排
+        ├── scripts/storyboard.py       # Markdown 脚本转分镜
         ├── scripts/tts.py              # TTS 引擎抽象
         ├── scripts/render_pillow.py    # 图文/图表渲染
         ├── scripts/render_animated.py  # 逐条/生长动画
+        ├── scripts/render_mpl.py       # matplotlib 图表
         ├── scripts/compose.py          # 合成
-        └── templates/storyboard.example.json
+        ├── templates/storyboard.example.json
+        └── templates/script.example.md
 ```
 
 ## 核心功能
@@ -80,7 +87,13 @@ video_editor/
 - TTS 统一语速配音，按配音时长重排画面，重建字幕/进度条并混音
 
 ### .claude/skills/video-explainer/scripts/generate.py
-- 读取分镜 JSON，调用 `tts.py` 配音、`render_pillow.py` 渲染画面、`compose.py` 合成输出
+- 读取分镜 JSON，调用 `tts.py` 配音、`render_pillow.py`/`render_animated.py`/`render_mpl.py` 渲染画面、`compose.py` 合成输出
+
+### .claude/skills/video-explainer/scripts/storyboard.py
+- Markdown 脚本转分镜 JSON：标题/小节/要点/段落
+
+### .claude/skills/video-explainer/scripts/tts.py
+- TTS 引擎抽象与缓存；`--check` 预检 edge/piper/CosyVoice2 可用性
 
 ## 技能调用
 

@@ -235,9 +235,161 @@ def render_code(spec, size, theme, index, total):
     return img
 
 
+def render_text(spec, size, theme, index, total):
+    img, draw = canvas(size, theme)
+    w, h = size
+    title_font = load_font(FONT_BOLD, 56)
+    body_font = load_font(FONT_REGULAR, 44)
+    title = spec.get("title", "")
+    y = 110
+    if title:
+        draw.rectangle([120, 110, 132, 190], fill=theme["accent"])
+        draw.text((160, 110), title, font=title_font, fill=theme["fg"])
+    blocks, total_h = [], 0
+    for para in str(spec.get("text", "")).split("\n"):
+        if not para.strip():
+            blocks.append(([], 28))
+            total_h += 28
+            continue
+        lines = wrap_text(para.strip(), body_font, w - 320)
+        blocks.append((lines, 40))
+        total_h += len(lines) * 64 + 40
+    y = 270 if title else max(170, (h - total_h) // 2)
+    for lines, gap in blocks:
+        y = draw_lines(draw, lines, body_font, theme["fg"], 160, y, 64)
+        y += gap
+    draw_footer(draw, index, total, theme, size, draw_footer_font())
+    return img
+
+
+def render_compare(spec, size, theme, index, total):
+    img, draw = canvas(size, theme)
+    w, h = size
+    title_font = load_font(FONT_BOLD, 56)
+    head_font = load_font(FONT_BOLD, 40)
+    body_font = load_font(FONT_REGULAR, 34)
+    title = spec.get("title", "对比")
+    draw.rectangle([120, 110, 132, 190], fill=theme["accent"])
+    draw.text((160, 110), title, font=title_font, fill=theme["fg"])
+    top, bottom, gap = 250, h - 200, 40
+    colw = (w - 240 - gap) // 2
+    for col, key in enumerate(("left", "right")):
+        x = 120 + col * (colw + gap)
+        draw.rounded_rectangle([x, top, x + colw, bottom], radius=20, fill=theme["card"])
+        side = spec.get(key, {})
+        color = theme["accent"] if key == "right" else theme["muted"]
+        draw.rectangle([x + 30, top + 36, x + 90, top + 42], fill=color)
+        draw.text((x + 30, top + 60), side.get("title", ""), font=head_font, fill=theme["fg"])
+        y = top + 140
+        for item in side.get("items", []):
+            draw.ellipse([x + 30, y + 12, x + 44, y + 26], fill=color)
+            lines = wrap_text(str(item), body_font, colw - 100)
+            y = draw_lines(draw, lines, body_font, theme["fg"], x + 64, y, 48)
+            y += 24
+    draw_footer(draw, index, total, theme, size, draw_footer_font())
+    return img
+
+
+def render_steps(spec, size, theme, index, total):
+    img, draw = canvas(size, theme)
+    w, h = size
+    title_font = load_font(FONT_BOLD, 56)
+    num_font = load_font(FONT_BOLD, 36)
+    label_font = load_font(FONT_REGULAR, 34)
+    title = spec.get("title", "步骤")
+    draw.rectangle([120, 110, 132, 190], fill=theme["accent"])
+    draw.text((160, 110), title, font=title_font, fill=theme["fg"])
+    steps = [str(s) for s in spec.get("steps", [])]
+    n = len(steps)
+    if n == 0:
+        return img
+    x0, x1, line_y = 190, w - 190, 440
+    draw.line([x0, line_y, x1, line_y], fill=theme["muted"], width=4)
+    slot = (x1 - x0) / n
+    for i, text in enumerate(steps):
+        x = x0 + slot * (i + 0.5)
+        draw.ellipse([x - 34, line_y - 34, x + 34, line_y + 34], fill=theme["accent"])
+        draw.text((x, line_y), str(i + 1), font=num_font, fill=theme["bg"], anchor="mm")
+        lines = wrap_text(text, label_font, slot - 30)
+        y = line_y + 70
+        for line in lines:
+            draw.text((x, y), line, font=label_font, fill=theme["fg"], anchor="ma")
+            y += 48
+    draw_footer(draw, index, total, theme, size, draw_footer_font())
+    return img
+
+
+def render_quote(spec, size, theme, index, total):
+    img, draw = canvas(size, theme)
+    w, h = size
+    quote_font = load_font(FONT_BOLD, 62)
+    author_font = load_font(FONT_REGULAR, 36)
+    draw.text((140, 120), "“", font=load_font(FONT_BOLD, 180), fill=theme["accent"])
+    text = spec.get("text", "")
+    lines = wrap_text(text, quote_font, w - 420)
+    total_h = len(lines) * 92
+    y = (h - total_h) // 2
+    for line in lines:
+        draw.text((w // 2, y), line, font=quote_font, fill=theme["fg"], anchor="ma")
+        y += 92
+    author = spec.get("author", "")
+    if author:
+        draw.text((w - 160, y + 30), f"— {author}", font=author_font, fill=theme["muted"], anchor="ra")
+    draw_footer(draw, index, total, theme, size, draw_footer_font())
+    return img
+
+
+def render_image_grid(spec, size, theme, index, total):
+    img, draw = canvas(size, theme)
+    w, h = size
+    title_font = load_font(FONT_BOLD, 52)
+    cap_font = load_font(FONT_REGULAR, 28)
+    title = spec.get("title", "")
+    if title:
+        draw.text((120, 90), title, font=title_font, fill=theme["fg"])
+    images = spec.get("images", [])
+    n = len(images)
+    if n == 0:
+        draw.text((w // 2, h // 2), "无图片", font=cap_font, fill=theme["muted"], anchor="mm")
+        return img
+    cols = 2 if n <= 4 else 3
+    rows = -(-n // cols)
+    top = 220 if title else 160
+    bottom = h - 190
+    gap = 30
+    cellw = (w - 240 - gap * (cols - 1)) // cols
+    cellh = (bottom - top - gap * (rows - 1)) // rows
+    for i, item in enumerate(images):
+        r, c = divmod(i, cols)
+        x = 120 + c * (cellw + gap)
+        y = top + r * (cellh + gap)
+        draw.rounded_rectangle([x, y, x + cellw, y + cellh], radius=16, fill=theme["card"])
+        path = item.get("path") if isinstance(item, dict) else item
+        caption = item.get("caption", "") if isinstance(item, dict) else ""
+        box_w, box_h = cellw - 24, cellh - (58 if caption else 24)
+        if path and os.path.exists(path):
+            src = Image.open(path).convert("RGB")
+            src.thumbnail((box_w, box_h))
+            px = x + (cellw - src.width) // 2
+            py = y + 12 + (box_h - src.height) // 2
+            img.paste(src, (px, py))
+        else:
+            draw.text((x + cellw // 2, y + cellh // 2), "缺失", font=cap_font, fill=theme["muted"], anchor="mm")
+        if caption:
+            draw.text((x + cellw // 2, y + cellh - 42), caption, font=cap_font, fill=theme["muted"], anchor="ma")
+    draw_footer(draw, index, total, theme, size, draw_footer_font())
+    return img
+
+
 RENDERERS = {
     "title": render_title,
     "bullets": render_bullets,
+    "text": render_text,
+    "paragraph": render_text,
+    "compare": render_compare,
+    "steps": render_steps,
+    "quote": render_quote,
+    "image_grid": render_image_grid,
     "image": render_image,
     "chart": render_chart,
     "code": render_code,

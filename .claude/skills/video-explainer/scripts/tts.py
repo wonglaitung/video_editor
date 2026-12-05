@@ -8,6 +8,7 @@ auto 优先使用本地 CosyVoice2（需 --tts-model），其次 Piper，最后 
 
 import argparse
 import asyncio
+import hashlib
 import os
 import shutil
 import subprocess
@@ -15,6 +16,41 @@ import tempfile
 
 SR = 44100
 _COSY = {}
+CACHE_DIR = os.environ.get("VIDEO_EDITOR_TTS_CACHE", os.path.expanduser("~/.cache/video_editor/tts"))
+
+
+def _cache_file(engine, text, voice, rate, model, speaker, command):
+    key = "\0".join([
+        engine, text, voice or "", rate or "", model or "", speaker or "", command or "",
+    ])
+    digest = hashlib.sha1(key.encode("utf-8")).hexdigest()
+    return os.path.join(CACHE_DIR, digest + ".wav")
+
+
+def check(model=None):
+    def has(module):
+        try:
+            __import__(module)
+            return True
+        except Exception:
+            return False
+
+    print("ffmpeg      :", shutil.which("ffmpeg") or "missing")
+    print("edge-tts    :", "ok" if has("edge_tts") else "missing")
+    print("piper       :", shutil.which("piper") or "missing")
+    print("cosyvoice   :", "ok" if has("cosyvoice.cli.cosyvoice") else "missing")
+    print("torch       :", "ok" if has("torch") else "missing")
+    if model:
+        print("tts model   :", model, "ok" if os.path.exists(model) else "NOT FOUND")
+    order = []
+    if can_cosyvoice2(model):
+        order.append("cosyvoice2")
+    if shutil.which("piper") and model:
+        order.append("piper")
+    if has("edge_tts"):
+        order.append("edge")
+    print("auto order  :", " -> ".join(order) or "none")
+
 
 
 def to_wav(src, out):
@@ -130,32 +166,51 @@ def resolve_engine(engine, model):
 
 
 def synthesize(text, out, engine="auto", voice=None, rate=None, model=None,
-               speaker=None, command=None):
+               speaker=None, command=None, cache=True):
     engine = resolve_engine(engine, model)
+    cached = _cache_file(engine, text, voice, rate, model, speaker, command) if cache else None
+    if cached and os.path.exists(cached):
+        os.makedirs(os.path.dirname(os.path.abspath(out)) or ".", exist_ok=True)
+        shutil.copyfile(cached, out)
+        return engine
     if engine == "cosyvoice2":
-        return synth_cosyvoice2(text, out, model=model, speaker=speaker or voice)
-    if engine == "piper":
-        return synth_piper(text, out, model=model)
-    if engine == "edge":
-        return synth_edge(text, out, voice=voice, rate=rate)
-    if engine == "command":
-        return synth_command(text, out, command=command)
-    raise ValueError(f"未知 TTS 引擎: {engine}")
+        used = synth_cosyvoice2(text, out, model=model, speaker=speaker or voice)
+    elif engine == "piper":
+        used = synth_piper(text, out, model=model)
+    elif engine == "edge":
+        used = synth_edge(text, out, voice=voice, rate=rate)
+    elif engine == "command":
+        used = synth_command(text, out, command=command)
+    else:
+        raise ValueError(f"未知 TTS 引擎: {engine}")
+    if cached:
+        os.makedirs(CACHE_DIR, exist_ok=True)
+        shutil.copyfile(out, cached)
+    return used
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="TTS 合成")
-    parser.add_argument("--text", required=True)
-    parser.add_argument("--out", required=True)
+    parser = argparse.ArgumentParser(description="TTS 合成 / 引擎预检")
+    parser.add_argument("--text", default=None)
+    parser.add_argument("--out", default=None)
     parser.add_argument("--engine", default="auto")
     parser.add_argument("--voice", default=None)
     parser.add_argument("--rate", default=None)
     parser.add_argument("--tts-model", default=None)
     parser.add_argument("--speaker", default=None)
     parser.add_argument("--tts-command", default=None)
+    parser.add_argument("--no-cache", action="store_true")
+    parser.add_argument("--check", action="store_true", help="打印各引擎可用性后退出")
     args = parser.parse_args()
-    used = synthesize(
-        args.text, args.out, engine=args.engine, voice=args.voice, rate=args.rate,
-        model=args.tts_model, speaker=args.speaker, command=args.tts_command,
-    )
-    print(f"engine={used} -> {args.out}")
+
+    if args.check:
+        check(args.tts_model)
+    else:
+        if not args.text or not args.out:
+            parser.error("非 --check 模式需要 --text 和 --out")
+        used = synthesize(
+            args.text, args.out, engine=args.engine, voice=args.voice, rate=args.rate,
+            model=args.tts_model, speaker=args.speaker, command=args.tts_command,
+            cache=not args.no_cache,
+        )
+        print(f"engine={used} -> {args.out}")

@@ -30,9 +30,21 @@ description: 从分镜 JSON 从头生成教程/知识讲解视频，本地或在
 | `--tts-command` | 自定义 TTS 命令模板（`{text}`/`{text_file}`/`{out}`） |
 | `--resolution` / `--fps` / `--theme` | 覆盖分镜里的分辨率/帧率/主题（`dark`/`light`） |
 | `--bgm` / `--bgm-volume` | 背景音乐与音量 |
+| `--bgm-fade` / `--no-duck` | 背景乐淡入淡出秒数（默认 1） / 关闭按旁白自动闪避 |
 | `--transition` | 段落转场：`fade`(默认)/`none` |
 | `--transition-duration` | 淡入淡出时长，默认 0.2 秒 |
 | `--no-progress` | 不叠加顶部进度条 |
+
+## 从脚本生成分镜
+
+没有现成分镜时，可直接写 Markdown 脚本再转换：
+
+```bash
+python3 .claude/skills/video-explainer/scripts/storyboard.py \
+  --script 脚本.md --out 分镜.json
+```
+
+规则：`# 标题` 生成标题页；`## 小节` 作为后续内容标题；`- 条目` 生成要点页（自动逐条出现）；普通段落生成段落页；空行分段。示例见 `templates/script.example.md`。
 
 ## 分镜格式
 
@@ -47,19 +59,27 @@ description: 从分镜 JSON 从头生成教程/知识讲解视频，本地或在
   "segments": [
     {"narration": "旁白文本", "visual": {"type": "title", "text": "标题", "subtitle": "副标题"}},
     {"narration": "旁白文本", "visual": {"type": "bullets", "title": "要点", "items": ["A", "B"], "animate": true}},
-    {"narration": "旁白文本", "visual": {"type": "chart", "title": "对比", "chart": "bar", "data": [1, 3, 5], "labels": ["x", "y", "z"], "animate": true}},
+    {"narration": "旁白文本", "visual": {"type": "compare", "title": "对比", "left": {"title": "改前", "items": ["慢", "易错"]}, "right": {"title": "改后", "items": ["快", "稳定"]}}},
+    {"narration": "旁白文本", "visual": {"type": "steps", "title": "步骤", "steps": ["定边界", "写流程", "看数据"]}},
+    {"narration": "旁白文本", "visual": {"type": "quote", "text": "一句话观点", "author": "作者"}},
+    {"narration": "旁白文本", "visual": {"type": "image_grid", "title": "图集", "images": [{"path": "a.png", "caption": "A"}, {"path": "b.png", "caption": "B"}]}},
+    {"narration": "旁白文本", "visual": {"type": "chart", "engine": "matplotlib", "title": "对比", "chart": "bar", "data": [1, 3, 5], "labels": ["x", "y", "z"], "animate": true}},
+    {"narration": "旁白文本", "visual": {"type": "chart", "title": "对比", "chart": "bar", "data": [1, 3, 5], "labels": ["x", "y", "z"]}},
     {"narration": "旁白文本", "visual": {"type": "image", "title": "图", "path": "图片.png"}},
     {"narration": "旁白文本", "visual": {"type": "code", "title": "代码", "code": "print('hi')"}}
   ]
 }
 ```
 
-支持的 `visual.type`：`title` / `bullets` / `image` / `chart`（bar/line）/ `code`。
-对 `bullets` 或 `chart` 设 `"animate": true` 即启用动画（要点逐条出现、图表生长）。
+支持的 `visual.type`：`title` / `text` / `bullets` / `compare` / `steps` / `quote` / `image_grid` / `image` / `chart`（bar/line）/ `code`。
+
+- `chart` 默认用 Pillow 绘制；加 `"engine": "matplotlib"` 使用 matplotlib（更精细，支持 `animate`）。
+- `bullets` / `chart` 设 `"animate": true` 启用动画。
+- `image_grid` 的 `images` 支持字符串或 `{path, caption}`。
 
 ## 执行步骤
 
-1. 写分镜 JSON（可由人工或本地 LLM 生成）。
+1. 写分镜 JSON，或用 `storyboard.py` 从 Markdown 脚本转换（也可由本地 LLM 生成）。
 2. 运行：
    ```bash
    python3 .claude/skills/video-explainer/scripts/generate.py \
@@ -83,6 +103,7 @@ description: 从分镜 JSON 从头生成教程/知识讲解视频，本地或在
 
 - `ffmpeg` / `ffprobe`
 - `python3`、`Pillow`、`numpy`、`soundfile`
+- `matplotlib`（`chart` 的 `engine: matplotlib`）
 - TTS 其一：`edge-tts`（联网）、`piper`（CPU）、或 CosyVoice2（GPU）
 - 中文字体（如 `Noto Sans CJK SC`）
 
@@ -90,12 +111,22 @@ description: 从分镜 JSON 从头生成教程/知识讲解视频，本地或在
 
 ```bash
 pip install -r requirements.txt
-pip install numpy soundfile edge-tts   # 在线/轻量方案
+pip install edge-tts                 # 在线/轻量 TTS
+pip install piper-tts                # 或本地 Piper（CPU）
+# CosyVoice2 按官方仓库安装，并准备模型目录
 ```
+
+TTS 预检与缓存：
+
+```bash
+python3 .claude/skills/video-explainer/scripts/tts.py --check --tts-model <模型目录>
+```
+
+合成结果会缓存到 `~/.cache/video_editor/tts`（可用 `VIDEO_EDITOR_TTS_CACHE` 覆盖），重复渲染同一文案不再重复合成。
 
 ## 说明
 
-- 动画由 Pillow 实现（要点逐条出现、图表生长），并配段落淡入淡出转场；全部纯 Python，无需浏览器。
+- 动画由 Pillow 实现（要点逐条出现、图表生长）；`chart` 可切 matplotlib。
 - Manim 需要系统 cairo/pango 依赖，暂未内置；需要矢量数学动画时可通过自定义脚本另行接入。
 - 画面按"配音时长"决定，保证音画字幕同步；每段末尾默认留白 0.25s。
 - 字幕复用 `video-subtitle/scripts/subtitle_tools.py` 的阈值与格式规范。

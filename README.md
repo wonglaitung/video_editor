@@ -38,6 +38,10 @@ mkdir -p /tmp/gifsicle && cd /tmp/gifsicle && npm init -y && npm i gifsicle  # �
 video_editor/
 ├── README.md
 ├── requirements.txt
+├── .gitignore
+├── tests/
+│   ├── smoke.sh
+│   └── fixtures/storyboard.smoke.json
 └── .claude/skills/
     ├── video-clip/          # 剪辑/拼接
     │   ├── SKILL.md
@@ -58,11 +62,14 @@ video_editor/
     └── video-explainer/     # 从分镜生成教程视频
         ├── SKILL.md
         ├── scripts/generate.py
+        ├── scripts/storyboard.py
         ├── scripts/tts.py
         ├── scripts/render_pillow.py
         ├── scripts/render_animated.py
+        ├── scripts/render_mpl.py
         ├── scripts/compose.py
-        └── templates/storyboard.example.json
+        ├── templates/storyboard.example.json
+        └── templates/script.example.md
 ```
 
 ## 技能一览
@@ -157,7 +164,15 @@ python3 .claude/skills/video-explainer/scripts/generate.py \
   --storyboard .claude/skills/video-explainer/templates/storyboard.example.json --out 成片.mp4
 ```
 
-分镜 JSON 的每段包含 `narration`（旁白）和 `visual`（`title`/`bullets`/`image`/`chart`/`code`）。脚本按旁白时长渲染画面，自动完成配音、字幕、进度条与合成。`bullets`/`chart` 加 `"animate": true` 可启用逐条出现/图表生长；`--transition fade|none` 控制段落淡入淡出。TTS 用 `--tts auto|cosyvoice2|piper|edge` 切换。
+也可以先写 Markdown 脚本再转分镜（`# 标题`、`## 小节`、`- 条目`、普通段落）：
+
+```bash
+python3 .claude/skills/video-explainer/scripts/storyboard.py \
+  --script .claude/skills/video-explainer/templates/script.example.md --out 分镜.json
+python3 .claude/skills/video-explainer/scripts/generate.py --storyboard 分镜.json --out 成片.mp4
+```
+
+分镜 JSON 的每段包含 `narration`（旁白）和 `visual`（`title`/`text`/`bullets`/`compare`/`steps`/`quote`/`image_grid`/`image`/`chart`/`code`）。`chart` 可加 `"engine": "matplotlib"` 用 matplotlib 绘制。脚本按旁白时长渲染画面，自动完成配音、字幕、进度条与合成。`bullets`/`chart` 加 `"animate": true` 可启用逐条出现/图表生长；`--transition fade|none` 控制段落淡入淡出；`--bgm` 加背景乐并自动循环/淡入淡出/按旁白闪避。TTS 用 `--tts auto|cosyvoice2|piper|edge` 切换。
 
 ## 典型流程
 
@@ -166,6 +181,14 @@ python3 .claude/skills/video-explainer/scripts/generate.py \
 - **节奏太赶**：局部放慢视频 → `retime` 字幕 → 重新烧录。
 - **重新配音**：准备干净视频与同时间轴字幕 → `dub.py` 统一语速配音并重排画面。
 - **做动图**：确定分辨率/帧率 → 两遍调色板 → 可选 gifsicle 有损。
+
+## 测试
+
+```bash
+bash tests/smoke.sh
+```
+
+用内置静音 TTS 跑一遍 `video-explainer`，校验输出视频、`yuv420p`、时长、字幕与完整解码。无需联网。
 
 ## 注意事项
 

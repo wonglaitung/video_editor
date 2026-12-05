@@ -77,6 +77,9 @@ def render_chart(spec, size, theme, duration, fps, out, crf, preset, index, tota
 def render_segment(visual, size, theme, duration, fps, out, crf="20", preset="medium",
                    index=1, total=1):
     kind = visual.get("type")
+    if kind == "chart" and visual.get("engine") == "matplotlib":
+        import render_mpl
+        return render_mpl.render_video(visual, size, theme, duration, fps, out, crf, preset, index, total)
     if kind == "bullets":
         return render_bullets(visual, size, theme, duration, fps, out, crf, preset, index, total)
     if kind == "chart":

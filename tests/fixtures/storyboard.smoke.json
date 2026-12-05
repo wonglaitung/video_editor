@@ -1,0 +1,15 @@
+{
+  "resolution": [1280, 720],
+  "fps": 24,
+  "theme": "dark",
+  "segments": [
+    {
+      "narration": "冒烟测试开始。",
+      "visual": {"type": "title", "text": "冒烟测试"}
+    },
+    {
+      "narration": "第一点，第二点。",
+      "visual": {"type": "bullets", "title": "要点", "items": ["第一点", "第二点"], "animate": true}
+    }
+  ]
+}

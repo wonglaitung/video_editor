@@ -47,10 +47,22 @@ def concat_audio(segments, out):
     sf.write(out, mixed, SR, subtype="PCM_16")
 
 
-def add_bgm(audio, bgm, out, volume=0.15, duration=None):
+def add_bgm(audio, bgm, out, volume=0.15, duration=None, duck=True, fade=1.0):
+    parts = [f"[1:a]volume={volume}", f"afade=t=in:st=0:d={fade:.3f}"]
+    if duration:
+        out_start = max(0, duration - fade)
+        parts.append(f"afade=t=out:st={out_start:.3f}:d={fade:.3f}")
+    filters = ",".join(parts) + "[bg]"
+    if duck:
+        filters += (
+            ";[0:a]asplit=2[nar][key];"
+            "[bg][key]sidechaincompress=threshold=0.03:ratio=8:attack=15:release=250[duck];"
+            "[nar][duck]amix=inputs=2:duration=first:normalize=0[a]"
+        )
+    else:
+        filters += ";[0:a][bg]amix=inputs=2:duration=first:dropout_transition=0[a]"
     cmd = ["ffmpeg", "-y", "-i", audio, "-stream_loop", "-1", "-i", bgm,
-           "-filter_complex", f"[1:a]volume={volume}[b];[0:a][b]amix=inputs=2:duration=first:dropout_transition=0[a]",
-           "-map", "[a]"]
+           "-filter_complex", filters, "-map", "[a]"]
     if duration:
         cmd += ["-t", f"{duration:.3f}"]
     cmd += ["-ar", str(SR), "-ac", "2", out]
