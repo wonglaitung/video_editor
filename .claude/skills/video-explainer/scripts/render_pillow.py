@@ -178,7 +178,10 @@ def render_chart(spec, size, theme, index, total):
     label_font = load_font(FONT_REGULAR, 32)
     title = spec.get("title", "数据")
     draw.text((120, 90), title, font=title_font, fill=theme["fg"])
-    data = [float(x) for x in spec.get("data", [1, 2, 3])]
+    raw = [float(x) for x in spec.get("data", [1, 2, 3])]
+    p = float(spec.get("scale", 1.0))
+    data = [v * p for v in raw]
+    show_values = spec.get("show_values", True)
     labels = spec.get("labels") or [str(i + 1) for i in range(len(data))]
     chart = (160, 240, w - 160, h - 240)
     draw.line([chart[0], chart[3], chart[2], chart[3]], fill=theme["muted"], width=3)
@@ -194,9 +197,10 @@ def render_chart(spec, size, theme, index, total):
             points.append((x, y))
         if len(points) > 1:
             draw.line(points, fill=theme["accent"], width=6, joint="curve")
-        for (x, y), v in zip(points, data):
+        for i, ((x, y), v) in enumerate(zip(points, data)):
             draw.ellipse([x - 9, y - 9, x + 9, y + 9], fill=theme["accent"])
-            draw.text((x, y - 22), f"{v:g}", font=label_font, fill=theme["fg"], anchor="mb")
+            if show_values:
+                draw.text((x, y - 22), f"{raw[i]:g}", font=label_font, fill=theme["fg"], anchor="mb")
     else:
         slot = (chart[2] - chart[0]) / n
         bar_w = slot * 0.55
@@ -204,7 +208,8 @@ def render_chart(spec, size, theme, index, total):
             x = chart[0] + slot * i + (slot - bar_w) / 2
             y = chart[3] - (chart[3] - chart[1]) * (v / vmax) * 0.9
             draw.rounded_rectangle([x, y, x + bar_w, chart[3]], radius=8, fill=theme["accent"])
-            draw.text((x + bar_w / 2, y - 16), f"{v:g}", font=label_font, fill=theme["fg"], anchor="mb")
+            if show_values:
+                draw.text((x + bar_w / 2, y - 16), f"{raw[i]:g}", font=label_font, fill=theme["fg"], anchor="mb")
     for i, lab in enumerate(labels):
         x = chart[0] + (chart[2] - chart[0]) * (i + 0.5) / n
         draw.text((x, chart[3] + 16), str(lab), font=label_font, fill=theme["muted"], anchor="ma")

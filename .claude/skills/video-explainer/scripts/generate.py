@@ -18,6 +18,7 @@ import soundfile as sf
 
 from compose import build_srt, concat_audio, concat_videos, finalize, add_bgm
 from render_pillow import render_slide
+import render_animated
 from tts import synthesize
 
 
@@ -55,6 +56,8 @@ def main():
     parser.add_argument("--crf", default="20")
     parser.add_argument("--preset", default="medium")
     parser.add_argument("--no-progress", action="store_true")
+    parser.add_argument("--transition", default="fade", choices=["fade", "none"], help="段落转场")
+    parser.add_argument("--transition-duration", type=float, default=0.2)
     parser.add_argument("--bgm", default=None)
     parser.add_argument("--bgm-volume", type=float, default=0.15)
     parser.add_argument("--keep-work", action="store_true")
@@ -88,17 +91,37 @@ def main():
         audio_dur = info.frames / info.samplerate
         total = audio_dur + args.tail
 
-        png = os.path.join(work, f"seg_{i:02d}.png")
-        render_slide(visual, size=(width, height), theme_name=theme, index=i, total=len(segments_in)).save(png)
+        fade = args.transition != "none" and item.get("transition", "fade") != "none"
+        td = min(args.transition_duration, total / 4)
+        vf_parts = [f"scale={width}:{height}"]
+        if fade:
+            vf_parts.append(f"fade=t=in:st=0:d={td:.3f}")
+            vf_parts.append(f"fade=t=out:st={total - td:.3f}:d={td:.3f}")
+        vf_parts.append("format=yuv420p")
+        vf = ",".join(vf_parts)
 
         seg_video = os.path.join(work, f"seg_{i:02d}.mp4")
-        vf = f"scale={width}:{height},fade=t=in:st=0:d=0.25,format=yuv420p"
-        subprocess.run([
-            "ffmpeg", "-y", "-loop", "1", "-framerate", str(fps), "-i", png,
-            "-t", f"{total:.3f}", "-vf", vf, "-an",
-            "-c:v", "libx264", "-crf", args.crf, "-preset", "veryfast",
-            "-pix_fmt", "yuv420p", "-r", str(fps), seg_video,
-        ], check=True)
+        animated = visual.get("animate") and render_animated.render_segment(
+            visual, (width, height), theme, total, fps,
+            os.path.join(work, f"seg_{i:02d}_raw.mp4"),
+            crf=args.crf, preset="veryfast", index=i, total=len(segments_in),
+        )
+        if animated:
+            subprocess.run([
+                "ffmpeg", "-y", "-i", os.path.join(work, f"seg_{i:02d}_raw.mp4"),
+                "-t", f"{total:.3f}", "-vf", vf, "-an",
+                "-c:v", "libx264", "-crf", args.crf, "-preset", "veryfast",
+                "-pix_fmt", "yuv420p", "-r", str(fps), seg_video,
+            ], check=True)
+        else:
+            png = os.path.join(work, f"seg_{i:02d}.png")
+            render_slide(visual, size=(width, height), theme_name=theme, index=i, total=len(segments_in)).save(png)
+            subprocess.run([
+                "ffmpeg", "-y", "-loop", "1", "-framerate", str(fps), "-i", png,
+                "-t", f"{total:.3f}", "-vf", vf, "-an",
+                "-c:v", "libx264", "-crf", args.crf, "-preset", "veryfast",
+                "-pix_fmt", "yuv420p", "-r", str(fps), seg_video,
+            ], check=True)
 
         segments.append({
             "audio": audio, "audio_dur": audio_dur, "total": total,

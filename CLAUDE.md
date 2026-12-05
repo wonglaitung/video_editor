@@ -50,6 +50,7 @@ video_editor/
         ├── scripts/generate.py         # 编排
         ├── scripts/tts.py              # TTS 引擎抽象
         ├── scripts/render_pillow.py    # 图文/图表渲染
+        ├── scripts/render_animated.py  # 逐条/生长动画
         ├── scripts/compose.py          # 合成
         └── templates/storyboard.example.json
 ```

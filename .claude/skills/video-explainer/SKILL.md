@@ -30,6 +30,8 @@ description: 从分镜 JSON 从头生成教程/知识讲解视频，本地或在
 | `--tts-command` | 自定义 TTS 命令模板（`{text}`/`{text_file}`/`{out}`） |
 | `--resolution` / `--fps` / `--theme` | 覆盖分镜里的分辨率/帧率/主题（`dark`/`light`） |
 | `--bgm` / `--bgm-volume` | 背景音乐与音量 |
+| `--transition` | 段落转场：`fade`(默认)/`none` |
+| `--transition-duration` | 淡入淡出时长，默认 0.2 秒 |
 | `--no-progress` | 不叠加顶部进度条 |
 
 ## 分镜格式
@@ -44,8 +46,8 @@ description: 从分镜 JSON 从头生成教程/知识讲解视频，本地或在
   "voice": "zh-CN-XiaoxiaoNeural",
   "segments": [
     {"narration": "旁白文本", "visual": {"type": "title", "text": "标题", "subtitle": "副标题"}},
-    {"narration": "旁白文本", "visual": {"type": "bullets", "title": "要点", "items": ["A", "B"]}},
-    {"narration": "旁白文本", "visual": {"type": "chart", "title": "对比", "chart": "bar", "data": [1, 3, 5], "labels": ["x", "y", "z"]}},
+    {"narration": "旁白文本", "visual": {"type": "bullets", "title": "要点", "items": ["A", "B"], "animate": true}},
+    {"narration": "旁白文本", "visual": {"type": "chart", "title": "对比", "chart": "bar", "data": [1, 3, 5], "labels": ["x", "y", "z"], "animate": true}},
     {"narration": "旁白文本", "visual": {"type": "image", "title": "图", "path": "图片.png"}},
     {"narration": "旁白文本", "visual": {"type": "code", "title": "代码", "code": "print('hi')"}}
   ]
@@ -53,6 +55,7 @@ description: 从分镜 JSON 从头生成教程/知识讲解视频，本地或在
 ```
 
 支持的 `visual.type`：`title` / `bullets` / `image` / `chart`（bar/line）/ `code`。
+对 `bullets` 或 `chart` 设 `"animate": true` 即启用动画（要点逐条出现、图表生长）。
 
 ## 执行步骤
 
@@ -92,6 +95,7 @@ pip install numpy soundfile edge-tts   # 在线/轻量方案
 
 ## 说明
 
-- Phase 1 使用 Pillow 静态图文 + 淡入；后续可扩展 Manim 动画、转场与本地插图。
+- 动画由 Pillow 实现（要点逐条出现、图表生长），并配段落淡入淡出转场；全部纯 Python，无需浏览器。
+- Manim 需要系统 cairo/pango 依赖，暂未内置；需要矢量数学动画时可通过自定义脚本另行接入。
 - 画面按"配音时长"决定，保证音画字幕同步；每段末尾默认留白 0.25s。
 - 字幕复用 `video-subtitle/scripts/subtitle_tools.py` 的阈值与格式规范。

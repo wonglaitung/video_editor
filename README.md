@@ -60,6 +60,7 @@ video_editor/
         ├── scripts/generate.py
         ├── scripts/tts.py
         ├── scripts/render_pillow.py
+        ├── scripts/render_animated.py
         ├── scripts/compose.py
         └── templates/storyboard.example.json
 ```
@@ -156,7 +157,7 @@ python3 .claude/skills/video-explainer/scripts/generate.py \
   --storyboard .claude/skills/video-explainer/templates/storyboard.example.json --out 成片.mp4
 ```
 
-分镜 JSON 的每段包含 `narration`（旁白）和 `visual`（`title`/`bullets`/`image`/`chart`/`code`）。脚本按旁白时长渲染画面，自动完成配音、字幕、进度条与合成。TTS 用 `--tts auto|cosyvoice2|piper|edge` 切换。
+分镜 JSON 的每段包含 `narration`（旁白）和 `visual`（`title`/`bullets`/`image`/`chart`/`code`）。脚本按旁白时长渲染画面，自动完成配音、字幕、进度条与合成。`bullets`/`chart` 加 `"animate": true` 可启用逐条出现/图表生长；`--transition fade|none` 控制段落淡入淡出。TTS 用 `--tts auto|cosyvoice2|piper|edge` 切换。
 
 ## 典型流程
 
