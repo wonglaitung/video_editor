@@ -109,6 +109,18 @@ python3 video_compressor.py "input.mp4" -b 500k -o "small.mp4"
 python3 video_compressor.py "video.mp4" -s 50m --no-keep-quality
 ```
 
+## 依赖
+
+- `python3`
+- `moviepy>=2.0.0`（`from moviepy import ...` 为 2.x API）
+- `ffmpeg`（MoviePy 通过 `imageio-ffmpeg` 调用，通常随 moviepy 自动安装）
+
+安装：
+
+```bash
+pip install -r requirements.txt
+```
+
 ## 功能特性
 
 - **智能计算**：指定目标大小后自动计算最佳码率

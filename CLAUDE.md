@@ -29,7 +29,7 @@ video_editor/
 ├── video_clipper.py      # 视频剪辑：提取多个片段并合并
 ├── video_compressor.py   # 视频压缩：支持目标大小或码率
 ├── subtitle_tools.py     # 字幕优化、阅读速度评估、变速重定时
-├── requirements.txt      # 依赖：moviepy>=1.0.3
+├── requirements.txt      # 依赖：moviepy>=2.0.0、Pillow
 └── .claude/skills/       # Claude Code 技能定义
     ├── video-clip.md     # /video-clip 技能
     ├── video-compress.md # /video-compress 技能

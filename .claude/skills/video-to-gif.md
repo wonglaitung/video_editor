@@ -96,8 +96,15 @@ ffmpeg -y -i "黑科技/12月3日.mp4" -i /tmp/gif_pal.png \
 
 ## 依赖
 
-- `ffmpeg` / `ffprobe`（必需）
-- `gifsicle`（可选，仅使用 `--lossy` 时需要）
+- `ffmpeg` / `ffprobe`（必需，需在 PATH 中）
+- `gifsicle`（可选，仅使用 `--lossy` 时需要）。安装方式：
+  - Debian/Ubuntu：`sudo apt install gifsicle`
+  - macOS：`brew install gifsicle`
+  - 无 sudo 时用 npm 预编译版（需先装 Node.js/npm）：
+    ```bash
+    mkdir -p /tmp/gifsicle && cd /tmp/gifsicle && npm init -y && npm i gifsicle
+    /tmp/gifsicle/node_modules/gifsicle/vendor/gifsicle --version
+    ```
 
 ## 功能特性
 

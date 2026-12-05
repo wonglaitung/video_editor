@@ -77,9 +77,14 @@ python3 video_clipper.py "movie.mp4" -c 0:01:00-0:02:30 -c 0:05:00-0:07:00
 
 ## 依赖
 
-需要安装 moviepy：
+- `python3`
+- `moviepy>=2.0.0`（`from moviepy import ...` 为 2.x API）
+- `ffmpeg`（MoviePy 通过 `imageio-ffmpeg` 调用，通常随 moviepy 自动安装；也可系统安装）
+
+安装：
+
 ```bash
-pip install moviepy
+pip install -r requirements.txt
 ```
 
 ## 功能特性

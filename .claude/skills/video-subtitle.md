@@ -155,6 +155,15 @@ ffmpeg -y -ss <时间点> -i 合集_慢放_字幕.mp4 -frames:v 1 /tmp/check.png
 
 ## 依赖
 
-- `ffmpeg` / `ffprobe`
-- `openai-whisper`（`whisper` 命令）
-- 中文字体（如 `Noto Sans CJK SC`）
+- `ffmpeg` / `ffprobe`（需在 PATH 中；拼接、切片、烧录、变速、进度条都依赖）
+- `python3`（运行 `subtitle_tools.py`，仅用标准库）
+- `openai-whisper`（提供 `whisper` 命令，会安装 `torch`/`torchaudio`；首次运行自动下载模型权重，离线环境需预下载）
+- `Pillow`（进度条填充图与像素验证脚本使用）
+- 中文字体（如 `Noto Sans CJK SC`；可用 `fc-list :lang=zh family` 查看）
+
+安装：
+
+```bash
+pip install -r requirements.txt   # moviepy、Pillow 等
+pip install openai-whisper        # 语音识别（较大，含 torch）
+```
