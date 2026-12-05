@@ -7,6 +7,22 @@ description: 从分镜 JSON 从头生成教程/知识讲解视频，本地或在
 
 从零生成"图文/图表/动画 + 旁白"的教程视频。输入一份分镜 JSON，自动完成配音、画面渲染、字幕、进度条与合成。适合知识讲解、产品介绍、内部培训。
 
+## ⚠️ 保密红线（最高优先级，不可违背）
+
+生成视频时**绝对不能出现**以下保密标识，任何字段（旁白、标题、条目、字幕、画面文字）都不允许：
+
+- `ICBC (Asia) · Financial Technology Department`
+- `Industry Exchange · 2026`
+- `ICBC`、`ICBC (Asia)`、`工银亚洲`、`金融科技部`
+- `Financial Technology Department`、`Industry Exchange`
+
+同时必须：
+
+- 将公司名、部门名、活动名一律泛化或匿名化（如"某银行""某金融机构"）。
+- 删除或泛化内部运营指标（部门数量、成本降幅、处理时长等）。
+- 生成前扫描分镜/文案，生成后扫描 SRT；**一旦命中黑名单立即中止，不得输出成片**。
+- 需要追加黑名单时设置环境变量 `VIDEO_EXPLAINER_FORBIDDEN`（逗号分隔）。
+
 ## 用法
 
 ```
@@ -71,7 +87,17 @@ python3 .claude/skills/video-explainer/scripts/storyboard.py \
 }
 ```
 
-支持的 `visual.type`：`title` / `text` / `bullets` / `compare` / `steps` / `quote` / `image_grid` / `image` / `chart`（bar/line）/ `code`。
+支持的 `visual.type`：`title` / `agenda`（目录）/ `section`（章节分隔）/ `text` / `bullets` / `compare` / `steps` / `quote` / `image_grid` / `image` / `chart`（bar/line）/ `code` / `diagram`。
+
+`diagram` 用于原生重绘示意图，`layout` 支持：
+
+- `cards`：2 列卡片，`{"cards":[{"title","desc"}]}`
+- `matrix`：2×2 矩阵，`{"cells":[{"title","desc"}]}`
+- `layers`：分层图，`{"layers":[{"tag","label","desc"}]}`
+- `flow`：横向流程，`{"nodes":[{"title","desc"}]}`
+- `tracks`：双轨 + 底部横切层，`{"left":{...},"right":{...},"bottom":{"title","items"}}`
+
+章节页示例：`{"type":"section","number":"02","title":"四类缺口与框架","subtitle":"两轨七控","part":"PART 02 / 05"}`。
 
 - `chart` 默认用 Pillow 绘制；加 `"engine": "matplotlib"` 使用 matplotlib（更精细，支持 `animate`）。
 - `bullets` / `chart` 设 `"animate": true` 启用动画。

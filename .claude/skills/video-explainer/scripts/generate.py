@@ -21,6 +21,31 @@ from render_pillow import render_slide
 import render_animated
 from tts import synthesize
 
+DEFAULT_FORBIDDEN = [
+    "ICBC (Asia) · Financial Technology Department",
+    "ICBC (Asia)",
+    "ICBC",
+    "Industry Exchange · 2026",
+    "Industry Exchange",
+    "Financial Technology Department",
+    "工银亚洲",
+    "金融科技部",
+]
+
+
+def forbidden_terms():
+    extra = os.environ.get("VIDEO_EXPLAINER_FORBIDDEN", "")
+    terms = list(DEFAULT_FORBIDDEN) + [t.strip() for t in extra.split(",") if t.strip()]
+    return list(dict.fromkeys(terms))
+
+
+def check_forbidden(text, where, terms):
+    low = text.lower()
+    hits = [t for t in terms if t.lower() in low]
+    if hits:
+        raise SystemExit(f"[保密红线] {where} 命中禁止内容：{', '.join(hits)}")
+
+
 
 def parse_resolution(value, default=(1920, 1080)):
     if not value:
@@ -66,6 +91,8 @@ def main():
     args = parser.parse_args()
 
     data = json.load(open(args.storyboard, encoding="utf-8"))
+    terms = forbidden_terms()
+    check_forbidden(json.dumps(data, ensure_ascii=False), "分镜", terms)
     segments_in = data.get("segments") or []
     if not segments_in:
         sys.exit("分镜为空")
@@ -149,6 +176,7 @@ def main():
 
     srt = os.path.join(work, "sub.srt")
     build_srt(segments, srt)
+    check_forbidden(open(srt, encoding="utf-8").read(), "字幕", terms)
 
     finalize(
         video, audio, srt, args.out, progress=not args.no_progress,

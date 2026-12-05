@@ -4,6 +4,8 @@ __pycache__/
 
 # 本地媒体与生成产物
 /黑科技*/
+/Trusted_AI/
+/quant/
 *.mp4
 *.mov
 *.mkv

@@ -381,8 +381,209 @@ def render_image_grid(spec, size, theme, index, total):
     return img
 
 
+def render_agenda(spec, size, theme, index, total):
+    img, draw = canvas(size, theme)
+    w, h = size
+    title_font = load_font(FONT_BOLD, 56)
+    num_font = load_font(FONT_BOLD, 44)
+    item_font = load_font(FONT_REGULAR, 42)
+    title = spec.get("title", "本片结构")
+    draw.rectangle([120, 110, 132, 190], fill=theme["accent"])
+    draw.text((160, 110), title, font=title_font, fill=theme["fg"])
+    items = spec.get("items", [])
+    y = 280
+    step = min(120, (h - 360) // max(1, len(items)))
+    for i, item in enumerate(items):
+        text = item if isinstance(item, str) else item.get("title", "")
+        draw.text((160, y), f"{i + 1:02d}", font=num_font, fill=theme["accent"])
+        draw.text((280, y - 4), text, font=item_font, fill=theme["fg"])
+        if i < len(items) - 1:
+            draw.line([160, y + step - 28, w - 160, y + step - 28], fill=theme["card"], width=2)
+        y += step
+    draw_footer(draw, index, total, theme, size, draw_footer_font())
+    return img
+
+
+def render_section(spec, size, theme, index, total):
+    img, draw = canvas(size, theme)
+    w, h = size
+    number = spec.get("number", "")
+    title = spec.get("title", "")
+    subtitle = spec.get("subtitle", "")
+    part = spec.get("part", "")
+    if number:
+        draw.text((120, h // 2 - 220), number, font=load_font(FONT_BOLD, 200), fill=theme["accent"])
+    lines = wrap_text(title, load_font(FONT_BOLD, 76), w - 320)
+    y = h // 2 + 10
+    for line in lines:
+        draw.text((128, y), line, font=load_font(FONT_BOLD, 76), fill=theme["fg"])
+        y += 96
+    if subtitle:
+        draw.text((132, y + 14), subtitle, font=load_font(FONT_REGULAR, 38), fill=theme["muted"])
+    if part:
+        draw.text((w - 120, 90), part, font=load_font(FONT_REGULAR, 32), fill=theme["muted"], anchor="ra")
+    draw_footer(draw, index, total, theme, size, draw_footer_font())
+    return img
+
+
+def _mix(c1, c2, t):
+    return tuple(int(c1[i] * (1 - t) + c2[i] * t) for i in range(3))
+
+
+def _diagram_header(draw, spec, theme):
+    title = spec.get("title", "")
+    draw.rectangle([120, 110, 132, 190], fill=theme["accent"])
+    draw.text((160, 110), title, font=load_font(FONT_BOLD, 56), fill=theme["fg"])
+
+
+def _diagram_cards(draw, items, w, top, bottom, theme, numbered=True):
+    n = len(items)
+    cols = 2
+    rows = -(-n // cols)
+    gap = 30
+    cellw = (w - 240 - gap * (cols - 1)) // cols
+    cellh = (bottom - top - gap * (rows - 1)) // rows
+    title_font = load_font(FONT_BOLD, 40)
+    desc_font = load_font(FONT_REGULAR, 30)
+    num_font = load_font(FONT_BOLD, 26)
+    for i, item in enumerate(items):
+        r, c = divmod(i, cols)
+        x = 120 + c * (cellw + gap)
+        y = top + r * (cellh + gap)
+        draw.rounded_rectangle([x, y, x + cellw, y + cellh], radius=16, fill=theme["card"])
+        ty = y + 26
+        if numbered:
+            draw.text((x + 30, ty), f"{i + 1:02d}", font=num_font, fill=theme["accent"])
+            ty += 44
+        draw.text((x + 30, ty), item.get("title", ""), font=title_font, fill=theme["fg"])
+        desc = item.get("desc", "")
+        if desc:
+            lines = wrap_text(desc, desc_font, cellw - 60)
+            draw_lines(draw, lines, desc_font, theme["muted"], x + 30, ty + 58, 42)
+
+
+def _diagram_matrix(draw, items, w, top, bottom, theme):
+    n = len(items)
+    cols = 2
+    rows = -(-n // cols)
+    gap = 30
+    cellw = (w - 240 - gap * (cols - 1)) // cols
+    cellh = (bottom - top - gap * (rows - 1)) // rows
+    title_font = load_font(FONT_BOLD, 46)
+    desc_font = load_font(FONT_REGULAR, 30)
+    for i, item in enumerate(items):
+        r, c = divmod(i, cols)
+        x = 120 + c * (cellw + gap)
+        y = top + r * (cellh + gap)
+        draw.rounded_rectangle([x, y, x + cellw, y + cellh], radius=16, fill=theme["card"])
+        draw.rectangle([x + 30, y + 36, x + 94, y + 42], fill=theme["accent"])
+        draw.text((x + 30, y + 66), item.get("title", ""), font=title_font, fill=theme["fg"])
+        lines = wrap_text(item.get("desc", ""), desc_font, cellw - 60)
+        draw_lines(draw, lines, desc_font, theme["muted"], x + 30, y + 140, 44)
+
+
+def _diagram_layers(draw, layers, w, top, bottom, theme):
+    n = len(layers)
+    gap = 18
+    cellh = (bottom - top - gap * (n - 1)) // n
+    label_font = load_font(FONT_BOLD, 36)
+    desc_font = load_font(FONT_REGULAR, 30)
+    tag_font = load_font(FONT_BOLD, 28)
+    for i, layer in enumerate(layers):
+        y = top + i * (cellh + gap)
+        t = 0.10 + 0.10 * (n - 1 - i) / max(1, n - 1)
+        fill = _mix(theme["card"], theme["accent"], t)
+        draw.rounded_rectangle([120, y, w - 120, y + cellh], radius=16, fill=fill)
+        tag = layer.get("tag", "")
+        if tag:
+            draw.text((150, y + cellh // 2), tag, font=tag_font, fill=theme["accent"], anchor="lm")
+            tx = 260
+        else:
+            tx = 150
+        draw.text((tx, y + cellh // 2), layer.get("label", ""), font=label_font, fill=theme["fg"], anchor="lm")
+        draw.text((w - 150, y + cellh // 2), layer.get("desc", ""), font=desc_font, fill=theme["muted"], anchor="rm")
+
+
+def _diagram_flow(draw, nodes, w, top, bottom, theme):
+    n = len(nodes)
+    gap = 70
+    boxw = (w - 240 - gap * (n - 1)) // n
+    boxh = 240
+    y = top + (bottom - top - boxh) // 2
+    title_font = load_font(FONT_BOLD, 34)
+    desc_font = load_font(FONT_REGULAR, 26)
+    arrow_font = load_font(FONT_BOLD, 52)
+    for i, node in enumerate(nodes):
+        x = 120 + i * (boxw + gap)
+        draw.rounded_rectangle([x, y, x + boxw, y + boxh], radius=18, fill=theme["card"])
+        draw.rectangle([x + 24, y + 28, x + boxw - 24, y + 34], fill=theme["accent"])
+        lines = wrap_text(node.get("title", ""), title_font, boxw - 48)
+        ty = y + 64
+        for line in lines:
+            draw.text((x + boxw // 2, ty), line, font=title_font, fill=theme["fg"], anchor="ma")
+            ty += 44
+        desc = node.get("desc", "")
+        if desc:
+            for line in wrap_text(desc, desc_font, boxw - 48):
+                draw.text((x + boxw // 2, ty + 10), line, font=desc_font, fill=theme["muted"], anchor="ma")
+                ty += 36
+        if i < n - 1:
+            draw.text((x + boxw + gap // 2, y + boxh // 2), "→", font=arrow_font, fill=theme["accent"], anchor="mm")
+
+
+def _diagram_tracks(draw, spec, w, top, bottom, theme):
+    gap = 40
+    bottom_h = int((bottom - top) * 0.22)
+    panel_h = bottom - top - bottom_h - 40
+    colw = (w - 240 - gap) // 2
+    head_font = load_font(FONT_BOLD, 40)
+    body_font = load_font(FONT_REGULAR, 32)
+    for col, key in enumerate(("left", "right")):
+        x = 120 + col * (colw + gap)
+        draw.rounded_rectangle([x, top, x + colw, top + panel_h], radius=18, fill=theme["card"])
+        side = spec.get(key, {})
+        color = theme["accent"] if key == "right" else theme["muted"]
+        draw.rectangle([x + 30, top + 34, x + 90, top + 40], fill=color)
+        draw.text((x + 30, top + 58), side.get("title", ""), font=head_font, fill=theme["fg"])
+        y = top + 130
+        for item in side.get("items", []):
+            draw.ellipse([x + 30, y + 10, x + 44, y + 24], fill=color)
+            y = draw_lines(draw, wrap_text(item, body_font, colw - 100), body_font, theme["fg"], x + 62, y, 44)
+            y += 20
+    by = top + panel_h + 40
+    draw.rounded_rectangle([120, by, w - 120, by + bottom_h], radius=18, fill=_mix(theme["card"], theme["accent"], 0.14))
+    bottom_spec = spec.get("bottom", {})
+    draw.text((150, by + bottom_h // 2), bottom_spec.get("title", "意图检测层"), font=load_font(FONT_BOLD, 34), fill=theme["accent"], anchor="lm")
+    items = bottom_spec.get("items", [])
+    if items:
+        text = "   ·   ".join(items)
+        draw.text((w - 150, by + bottom_h // 2), text, font=load_font(FONT_REGULAR, 30), fill=theme["fg"], anchor="rm")
+
+
+def render_diagram(spec, size, theme, index, total):
+    img, draw = canvas(size, theme)
+    w, h = size
+    _diagram_header(draw, spec, theme)
+    top, bottom = 240, h - 190
+    layout = spec.get("layout", "cards")
+    if layout == "cards":
+        _diagram_cards(draw, spec.get("cards") or spec.get("items") or [], w, top, bottom, theme)
+    elif layout == "matrix":
+        _diagram_matrix(draw, spec.get("cells") or spec.get("items") or [], w, top, bottom, theme)
+    elif layout == "layers":
+        _diagram_layers(draw, spec.get("layers") or [], w, top, bottom, theme)
+    elif layout == "flow":
+        _diagram_flow(draw, spec.get("nodes") or [], w, top, bottom, theme)
+    elif layout == "tracks":
+        _diagram_tracks(draw, spec, w, top, bottom, theme)
+    draw_footer(draw, index, total, theme, size, draw_footer_font())
+    return img
+
+
 RENDERERS = {
     "title": render_title,
+    "agenda": render_agenda,
+    "section": render_section,
     "bullets": render_bullets,
     "text": render_text,
     "paragraph": render_text,
@@ -393,6 +594,7 @@ RENDERERS = {
     "image": render_image,
     "chart": render_chart,
     "code": render_code,
+    "diagram": render_diagram,
 }
 
 

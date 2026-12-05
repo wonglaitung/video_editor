@@ -172,7 +172,7 @@ python3 .claude/skills/video-explainer/scripts/storyboard.py \
 python3 .claude/skills/video-explainer/scripts/generate.py --storyboard 分镜.json --out 成片.mp4
 ```
 
-分镜 JSON 的每段包含 `narration`（旁白）和 `visual`（`title`/`text`/`bullets`/`compare`/`steps`/`quote`/`image_grid`/`image`/`chart`/`code`）。`chart` 可加 `"engine": "matplotlib"` 用 matplotlib 绘制。脚本按旁白时长渲染画面，自动完成配音、字幕、进度条与合成。`bullets`/`chart` 加 `"animate": true` 可启用逐条出现/图表生长；`--transition fade|none` 控制段落淡入淡出；`--bgm` 加背景乐并自动循环/淡入淡出/按旁白闪避。TTS 用 `--tts auto|cosyvoice2|piper|edge` 切换。
+分镜 JSON 的每段包含 `narration`（旁白）和 `visual`（`title`/`agenda`/`section`/`text`/`bullets`/`compare`/`steps`/`quote`/`image_grid`/`image`/`chart`/`code`/`diagram`）。`diagram` 原生重绘示意图（`cards`/`matrix`/`layers`/`flow`/`tracks`）；`chart` 可加 `"engine": "matplotlib"` 用 matplotlib 绘制。脚本按旁白时长渲染画面，自动完成配音、字幕、进度条与合成。`bullets`/`chart` 加 `"animate": true` 可启用逐条出现/图表生长；`--transition fade|none` 控制段落淡入淡出；`--bgm` 加背景乐并自动循环/淡入淡出/按旁白闪避。TTS 用 `--tts auto|cosyvoice2|piper|edge` 切换。
 
 ## 典型流程
 
@@ -189,6 +189,10 @@ bash tests/smoke.sh
 ```
 
 用内置静音 TTS 跑一遍 `video-explainer`，校验输出视频、`yuv420p`、时长、字幕与完整解码。无需联网。
+
+## 保密红线
+
+`video-explainer` 内置禁止词校验：分镜或字幕一旦命中 `ICBC (Asia) · Financial Technology Department`、`Industry Exchange · 2026`、`ICBC`、`工银亚洲`、`金融科技部` 等，会**立即中止且不输出成片**。公司名、部门名、活动名需泛化/匿名化，内部运营指标需删除或泛化。可用环境变量 `VIDEO_EXPLAINER_FORBIDDEN` 追加黑名单（逗号分隔）。
 
 ## 注意事项
 

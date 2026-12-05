@@ -2,6 +2,7 @@
 """合成：拼接视频/音频、生成 SRT、烧录字幕、叠加进度条、混音"""
 
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -69,6 +70,32 @@ def add_bgm(audio, bgm, out, volume=0.15, duration=None, duck=True, fade=1.0):
     run(cmd)
 
 
+def split_subtitle(text, max_chars=28):
+    parts = re.split(r"(?<=[。！？；，、：,.!?;:])", text.strip())
+    chunks, current = [], ""
+    for part in parts:
+        part = part.strip()
+        if not part:
+            continue
+        if len(current) + len(part) <= max_chars:
+            current += part
+            continue
+        if current:
+            chunks.append(current)
+            current = ""
+        while len(part) > max_chars:
+            cut = max_chars
+            space = part.rfind(" ", 0, max_chars)
+            if space > max_chars // 2:
+                cut = space
+            chunks.append(part[:cut].strip())
+            part = part[cut:].strip()
+        current = part
+    if current:
+        chunks.append(current)
+    return chunks or [text]
+
+
 def build_srt(segments, out):
     def ts(ms):
         ms = max(0, int(round(ms)))
@@ -77,11 +104,19 @@ def build_srt(segments, out):
         s, ms = divmod(ms, 1000)
         return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
 
+    index = 1
     with open(out, "w", encoding="utf-8") as f:
-        for i, seg in enumerate(segments, 1):
-            start = seg["start"] * 1000
-            end = (seg["start"] + seg["audio_dur"]) * 1000
-            f.write(f"{i}\n{ts(start)} --> {ts(end)}\n{seg['text']}\n\n")
+        for seg in segments:
+            chunks = split_subtitle(seg["text"])
+            total = sum(len(c) for c in chunks) or 1
+            cursor = seg["start"]
+            for chunk in chunks:
+                dur = seg["audio_dur"] * len(chunk) / total
+                f.write(
+                    f"{index}\n{ts(cursor * 1000)} --> {ts((cursor + dur) * 1000)}\n{chunk}\n\n"
+                )
+                index += 1
+                cursor += dur
 
 
 def burn_subs(video, srt, out, font="Noto Sans CJK SC", font_size=22, crf="20", preset="medium"):
