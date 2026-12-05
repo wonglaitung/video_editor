@@ -13,45 +13,48 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 pip install -r requirements.txt
 
 # 视频剪辑
-python video_clipper.py input.mp4 -c 0:10-0:30 -c 1:00-1:30 -o output.mp4
+python3 .claude/skills/video-clip/scripts/video_clipper.py input.mp4 -c 0:10-0:30 -c 1:00-1:30 -o output.mp4
 
 # 视频压缩 (指定目标大小)
-python video_compressor.py input.mp4 -s 50m
+python3 .claude/skills/video-compress/scripts/video_compressor.py input.mp4 -s 50m
 
 # 视频压缩 (指定码率)
-python video_compressor.py input.mp4 -b 500k
+python3 .claude/skills/video-compress/scripts/video_compressor.py input.mp4 -b 500k
 ```
 
 ## 架构
 
 ```
 video_editor/
-├── video_clipper.py      # 视频剪辑：提取多个片段并合并
-├── video_compressor.py   # 视频压缩：支持目标大小或码率
 ├── README.md             # 技能与用法说明
 ├── requirements.txt      # 依赖：moviepy>=2.0.0、Pillow
-└── .claude/skills/       # Claude Code 技能定义（目录 + SKILL.md）
-    ├── video-clip/SKILL.md          # 剪辑/拼接
-    ├── video-compress/SKILL.md      # 压缩
-    ├── video-to-gif/SKILL.md        # 转 GIF
-    ├── video-subtitle/              # 字幕
+└── .claude/skills/       # Claude Code 技能定义（目录 + SKILL.md + scripts）
+    ├── video-clip/
+    │   ├── SKILL.md
+    │   └── scripts/video_clipper.py    # 剪辑/拼接
+    ├── video-compress/
+    │   ├── SKILL.md
+    │   └── scripts/video_compressor.py # 压缩
+    ├── video-to-gif/
+    │   └── SKILL.md                    # 转 GIF
+    ├── video-subtitle/                 # 字幕
     │   ├── SKILL.md
     │   ├── scripts/subtitle_tools.py   # 优化/评估/重定时
     │   ├── scripts/progress_bar.py     # 顶部进度条
     │   └── references/pitfalls.md      # 经验与踩坑
-    └── video-dub/                   # TTS 配音 + 按配音重排画面
+    └── video-dub/                      # TTS 配音 + 按配音重排画面
         ├── SKILL.md
         └── scripts/dub.py
 ```
 
 ## 核心功能
 
-### video_clipper.py
+### .claude/skills/video-clip/scripts/video_clipper.py
 - `parse_time()`: 解析时间字符串（支持秒、分:秒、时:分:秒）
 - `parse_clip()`: 解析时间段字符串（格式：开始-结束）
 - `clip_video()`: 剪辑并合并多个片段
 
-### video_compressor.py
+### .claude/skills/video-compress/scripts/video_compressor.py
 - `parse_size()`: 解析大小字符串（支持 KB、MB、GB）
 - `calculate_bitrate()`: 根据目标大小计算视频码率
 - `calculate_optimal_resolution()`: 根据码率计算最佳分辨率

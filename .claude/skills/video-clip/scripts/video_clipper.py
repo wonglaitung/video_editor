@@ -3,8 +3,8 @@
 视频剪辑工具 - 从视频中剪辑多个片段并合并成一个完整视频
 
 使用示例:
-    python video_clipper.py input.mp4 -o output.mp4 -c 0:10-0:30 -c 1:00-1:30
-    python video_clipper.py input.mp4 -c 10-30 -c 60-90
+    python3 .claude/skills/video-clip/scripts/video_clipper.py input.mp4 -o output.mp4 -c 0:10-0:30 -c 1:00-1:30
+    python3 .claude/skills/video-clip/scripts/video_clipper.py input.mp4 -c 10-30 -c 60-90
 """
 
 import argparse

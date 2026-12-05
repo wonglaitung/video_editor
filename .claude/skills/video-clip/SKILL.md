@@ -34,7 +34,7 @@ description: 从视频中剪辑多个片段并合并成一个完整视频
 
 2. 运行剪辑脚本：
    ```bash
-   python3 video_clipper.py "<输入视频>" -c <时间段1> -c <时间段2> ... [-o "<输出路径>"]
+   python3 .claude/skills/video-clip/scripts/video_clipper.py "<输入视频>" -c <时间段1> -c <时间段2> ... [-o "<输出路径>"]
    ```
 
 3. 报告剪辑结果，包括：
@@ -51,7 +51,7 @@ description: 从视频中剪辑多个片段并合并成一个完整视频
 
 执行：
 ```bash
-python3 video_clipper.py "video.mp4" -c 0:10-0:30 -c 1:00-1:30
+python3 .claude/skills/video-clip/scripts/video_clipper.py "video.mp4" -c 0:10-0:30 -c 1:00-1:30
 ```
 
 用户输入：
@@ -61,7 +61,7 @@ python3 video_clipper.py "video.mp4" -c 0:10-0:30 -c 1:00-1:30
 
 执行：
 ```bash
-python3 video_clipper.py "input.mp4" -c 10-30 -c 60-90 -o "highlight.mp4"
+python3 .claude/skills/video-clip/scripts/video_clipper.py "input.mp4" -c 10-30 -c 60-90 -o "highlight.mp4"
 ```
 
 用户输入：
@@ -71,7 +71,7 @@ python3 video_clipper.py "input.mp4" -c 10-30 -c 60-90 -o "highlight.mp4"
 
 执行：
 ```bash
-python3 video_clipper.py "movie.mp4" -c 0:01:00-0:02:30 -c 0:05:00-0:07:00
+python3 .claude/skills/video-clip/scripts/video_clipper.py "movie.mp4" -c 0:01:00-0:02:30 -c 0:05:00-0:07:00
 ```
 
 ## 整段拼接（可选）

@@ -36,19 +36,24 @@ mkdir -p /tmp/gifsicle && cd /tmp/gifsicle && npm init -y && npm i gifsicle  # �
 
 ```
 video_editor/
-├── video_clipper.py      # 视频剪辑：提取多个片段并合并
-├── video_compressor.py   # 视频压缩：目标大小或码率
 ├── README.md
 ├── requirements.txt
 └── .claude/skills/
     ├── video-clip/          # 剪辑/拼接
+    │   ├── SKILL.md
+    │   └── scripts/video_clipper.py
     ├── video-compress/      # 压缩
+    │   ├── SKILL.md
+    │   └── scripts/video_compressor.py
     ├── video-to-gif/        # 转 GIF
+    │   └── SKILL.md
     ├── video-subtitle/      # 字幕识别/优化/烧录/变速/进度条
+    │   ├── SKILL.md
     │   ├── scripts/subtitle_tools.py
     │   ├── scripts/progress_bar.py
     │   └── references/pitfalls.md
     └── video-dub/           # TTS 配音 + 按配音重排画面
+        ├── SKILL.md
         └── scripts/dub.py
 ```
 
@@ -67,7 +72,7 @@ video_editor/
 ### 剪辑
 
 ```bash
-python3 video_clipper.py input.mp4 -c 0:10-0:30 -c 1:00-1:30 -o output.mp4
+python3 .claude/skills/video-clip/scripts/video_clipper.py input.mp4 -c 0:10-0:30 -c 1:00-1:30 -o output.mp4
 ```
 
 时间格式支持 `30`、`1:30`、`0:01:30`。
@@ -75,8 +80,8 @@ python3 video_clipper.py input.mp4 -c 0:10-0:30 -c 1:00-1:30 -o output.mp4
 ### 压缩
 
 ```bash
-python3 video_compressor.py input.mp4 -s 50m      # 目标 50MB
-python3 video_compressor.py input.mp4 -b 500k     # 指定码率
+python3 .claude/skills/video-compress/scripts/video_compressor.py input.mp4 -s 50m      # 目标 50MB
+python3 .claude/skills/video-compress/scripts/video_compressor.py input.mp4 -b 500k     # 指定码率
 ```
 
 ### 拼接（无裁剪）

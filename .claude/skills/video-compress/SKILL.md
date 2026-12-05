@@ -54,9 +54,9 @@ description: 压缩视频文件大小，支持指定目标大小自动计算码�
 
 2. 运行压缩脚本：
    ```bash
-   python3 video_compressor.py "<输入视频>" -s <目标大小>
+   python3 .claude/skills/video-compress/scripts/video_compressor.py "<输入视频>" -s <目标大小>
    # 或
-   python3 video_compressor.py "<输入视频>" -b <视频码率>
+   python3 .claude/skills/video-compress/scripts/video_compressor.py "<输入视频>" -b <视频码率>
    ```
 
 3. 报告压缩结果，包括：
@@ -75,7 +75,7 @@ description: 压缩视频文件大小，支持指定目标大小自动计算码�
 
 执行：
 ```bash
-python3 video_compressor.py "video.mp4" -s 50m
+python3 .claude/skills/video-compress/scripts/video_compressor.py "video.mp4" -s 50m
 ```
 
 用户输入：
@@ -85,7 +85,7 @@ python3 video_compressor.py "video.mp4" -s 50m
 
 执行：
 ```bash
-python3 video_compressor.py "large.mp4" -s 100
+python3 .claude/skills/video-compress/scripts/video_compressor.py "large.mp4" -s 100
 ```
 
 用户输入：
@@ -95,7 +95,7 @@ python3 video_compressor.py "large.mp4" -s 100
 
 执行：
 ```bash
-python3 video_compressor.py "input.mp4" -b 500k -o "small.mp4"
+python3 .claude/skills/video-compress/scripts/video_compressor.py "input.mp4" -b 500k -o "small.mp4"
 ```
 
 用户输入：
@@ -105,7 +105,7 @@ python3 video_compressor.py "input.mp4" -b 500k -o "small.mp4"
 
 执行：
 ```bash
-python3 video_compressor.py "video.mp4" -s 50m --no-keep-quality
+python3 .claude/skills/video-compress/scripts/video_compressor.py "video.mp4" -s 50m --no-keep-quality
 ```
 
 ## 依赖

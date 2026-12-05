@@ -7,9 +7,9 @@
 2. 指定码率: 直接使用指定码率压缩
 
 使用示例:
-    python video_compressor.py input.mp4 -s 50m       # 压缩到50MB
-    python video_compressor.py input.mp4 -s 100       # 压缩到100MB
-    python video_compressor.py input.mp4 -b 500k      # 使用500k码率
+    python3 .claude/skills/video-compress/scripts/video_compressor.py input.mp4 -s 50m       # 压缩到50MB
+    python3 .claude/skills/video-compress/scripts/video_compressor.py input.mp4 -s 100       # 压缩到100MB
+    python3 .claude/skills/video-compress/scripts/video_compressor.py input.mp4 -b 500k      # 使用500k码率
 """
 
 import argparse
