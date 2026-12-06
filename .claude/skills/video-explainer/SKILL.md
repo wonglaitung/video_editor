@@ -30,7 +30,7 @@ description: 从分镜 JSON 从头生成教程/知识讲解视频，本地或在
 /video-explainer --storyboard 分镜.json --out 成片.mp4 --tts edge
 ```
 
-默认 1920×1080、30fps、深色主题、自动叠加顶部进度条、自动生成同名 `.srt`。
+默认 1920×1080、30fps、深色主题、自动叠加顶部进度条，并自动生成同名 `.srt`、`youtube_description.md`、`thumbnail.png`。
 
 ## 参数说明
 
@@ -50,6 +50,8 @@ description: 从分镜 JSON 从头生成教程/知识讲解视频，本地或在
 | `--transition` | 段落转场：`fade`(默认)/`none` |
 | `--transition-duration` | 淡入淡出时长，默认 0.2 秒 |
 | `--no-progress` | 不叠加顶部进度条 |
+| `--no-youtube` | 不生成 `youtube_description.md` 与 `thumbnail.png` |
+| `--youtube-title` / `--youtube-tags` | 覆盖 YouTube 标题 / 标签（逗号分隔） |
 
 ## 从脚本生成分镜
 
@@ -120,10 +122,33 @@ python3 .claude/skills/video-explainer/scripts/storyboard.py \
 - 24GB GPU 建议安装 CosyVoice2 获得更自然的中文旁白；无 GPU 可用 Piper（CPU）。
 - 其他引擎可用 `--tts command` 接入自定义命令。
 
+## YouTube 素材
+
+每次出片会在输出目录自动生成：
+
+- `<out>.srt`：字幕（可上传 YouTube）
+- `youtube_description.md`：标题、简介、章节、标签与上传建议
+- `thumbnail.png`：1280×720 缩略图
+
+章节时间自动取自分镜里的 `section` 段；缩略图右侧自动选用第一张 `diagram/compare/steps/chart/image` 画面。可在分镜根节点用 `youtube` 覆盖文案：
+
+```json
+"youtube": {
+  "title": "视频标题",
+  "subtitle": "缩略图副标题",
+  "description": "视频简介正文",
+  "tags": ["教程", "AI", "语音识别"],
+  "notes": "免责声明或补充说明"
+}
+```
+
+不需要素材时加 `--no-youtube`。
+
 ## 输出
 
 - `<out>.mp4`：成片（含字幕与进度条）
 - `<out>.srt`：字幕
+- `youtube_description.md` / `thumbnail.png`：YouTube 发布素材
 
 ## 依赖
 

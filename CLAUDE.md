@@ -58,6 +58,7 @@ video_editor/
         ├── scripts/render_animated.py  # 逐条/生长动画
         ├── scripts/render_mpl.py       # matplotlib 图表
         ├── scripts/compose.py          # 合成
+        ├── scripts/youtube.py          # YouTube 描述/缩略图
         ├── templates/storyboard.example.json
         └── templates/script.example.md
 ```
@@ -94,6 +95,9 @@ video_editor/
 
 ### .claude/skills/video-explainer/scripts/tts.py
 - TTS 引擎抽象与缓存；`--check` 预检 edge/piper/CosyVoice2 可用性
+
+### .claude/skills/video-explainer/scripts/youtube.py
+- 自动生成 `youtube_description.md`（含章节）与 1280×720 `thumbnail.png`
 
 ## 技能调用
 

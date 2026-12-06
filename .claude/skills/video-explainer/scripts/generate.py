@@ -19,6 +19,7 @@ import soundfile as sf
 from compose import build_srt, concat_audio, concat_videos, finalize, add_bgm
 from render_pillow import render_slide
 import render_animated
+import youtube
 from tts import synthesize
 
 DEFAULT_FORBIDDEN = [
@@ -87,6 +88,9 @@ def main():
     parser.add_argument("--bgm-volume", type=float, default=0.15)
     parser.add_argument("--bgm-fade", type=float, default=1.0)
     parser.add_argument("--no-duck", action="store_true", help="背景乐不按旁白自动闪避")
+    parser.add_argument("--no-youtube", action="store_true", help="不生成 YouTube 描述与缩略图")
+    parser.add_argument("--youtube-title", default=None)
+    parser.add_argument("--youtube-tags", default=None, help="逗号分隔的标签")
     parser.add_argument("--keep-work", action="store_true")
     args = parser.parse_args()
 
@@ -105,10 +109,13 @@ def main():
     print(f"segments={len(segments_in)} {width}x{height}@{fps} theme={theme} work={work}")
 
     segments = []
+    sections = []
     start = 0.0
     for i, item in enumerate(segments_in, 1):
         narration = item.get("narration") or item.get("text") or ""
         visual = item.get("visual") or {"type": "bullets", "title": narration[:16], "items": [narration]}
+        if visual.get("type") == "section":
+            sections.append((start, visual.get("title") or visual.get("number") or "章节"))
         audio = os.path.join(work, f"seg_{i:02d}.wav")
         used = synthesize(
             narration, audio, engine=args.tts,
@@ -186,6 +193,55 @@ def main():
     out_srt = os.path.splitext(args.out)[0] + ".srt"
     with open(out_srt, "w", encoding="utf-8") as f:
         f.write(open(srt, encoding="utf-8").read())
+
+    if not args.no_youtube:
+        yt = data.get("youtube") or {}
+        title_visual = next(
+            (s["visual"] for s in segments_in if (s.get("visual") or {}).get("type") == "title"), {}
+        )
+        title = (
+            args.youtube_title or yt.get("title") or data.get("title")
+            or title_visual.get("text") or os.path.splitext(os.path.basename(args.out))[0]
+        )
+        subtitle = yt.get("subtitle") or title_visual.get("subtitle")
+        agenda = next(
+            (s["visual"] for s in segments_in if (s.get("visual") or {}).get("type") == "agenda"), {}
+        )
+        if not subtitle:
+            subtitle = " · ".join((agenda.get("items") or [])[:3])
+        summary = yt.get("description") or data.get("description")
+        if not summary:
+            items = agenda.get("items") or []
+            summary = ("本片结构：" + "、".join(items) + "。") if items else title
+        tags = (
+            [t.strip() for t in args.youtube_tags.split(",") if t.strip()]
+            if args.youtube_tags else (yt.get("tags") or ["教程", "AI", "技术"])
+        )
+        notes = yt.get("notes") or ""
+
+        priority = ["diagram", "compare", "steps", "chart", "image_grid", "image", "code", "bullets"]
+        visuals = [s.get("visual") or {} for s in segments_in]
+        chosen = None
+        for kind in priority:
+            chosen = next((v for v in visuals if v.get("type") == kind), None)
+            if chosen:
+                break
+        thumb_src = None
+        if chosen:
+            thumb_src = os.path.join(work, "thumb_src.png")
+            try:
+                render_slide(chosen, size=(width, height), theme_name=theme, index=1, total=1).save(thumb_src)
+            except Exception:
+                thumb_src = None
+
+        outdir = os.path.dirname(os.path.abspath(args.out)) or "."
+        thumb = youtube.make_thumbnail(title, subtitle, thumb_src, os.path.join(outdir, "thumbnail.png"))
+        desc = youtube.make_description(
+            title, summary, sections, tags, notes,
+            os.path.join(outdir, "youtube_description.md"),
+            srt_name=os.path.basename(out_srt), width=width, height=height, fps=fps,
+        )
+        print(f"youtube -> {desc}, {thumb}")
 
     print(f"done -> {args.out} ({start:.2f}s), srt -> {out_srt}")
     if not args.keep_work:

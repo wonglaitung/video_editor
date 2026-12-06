@@ -7,6 +7,13 @@
   "fps": 30,
   "theme": "dark",
   "voice": "zh-CN-XiaoxiaoNeural",
+  "youtube": {
+    "title": "三个要点：快速入门",
+    "subtitle": "定边界 · 写流程 · 看数据",
+    "description": "用三分钟讲清三个要点：先定边界，再写流程，最后用数据说话。",
+    "tags": ["教程", "效率", "AI"],
+    "notes": "说明：示例视频，仅讨论方法。"
+  },
   "segments": [
     {
       "narration": "今天用三分钟讲清楚三个要点。",
