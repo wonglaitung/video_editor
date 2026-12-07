@@ -17,6 +17,19 @@
 
 > 对话版负责“快”，手工版负责“懂”。先用对话版跑通，再用手工版理解。
 
+## 效果预览
+
+下面是用最小示例真实生成的一支 14 秒视频，含配音、字幕、进度条和 YouTube 素材：
+
+![快速通道演示](assets/clips/quickstart-demo.gif)
+
+[查看完整 MP4](assets/clips/quickstart-demo.mp4)
+
+UI motion 风格的知识讲解画面：
+
+![UI flow 示例](assets/images/ui-flow.png)
+
+
 ## 先读哪一章
 
 | 你的目标 | 阅读顺序 |

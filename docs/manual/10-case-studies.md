@@ -50,6 +50,8 @@ hero 片头
 - 章节页短，内容页长
 - 每章一个核心观点
 
+![写实 hero 示例](assets/images/comfy-hero.png)
+
 ## 10.2 案例二：2 分钟 2D 卡通知识视频
 
 ### 目标
@@ -87,6 +89,8 @@ hero 片头
 - 关键词是记忆点，不是字幕
 - 先写完分镜，再批量生成
 - 风格词统一
+
+![UI 看板示例](assets/images/ui-kanban.png)
 
 ## 10.3 案例三：UI motion 知识科普
 

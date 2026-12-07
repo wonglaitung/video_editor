@@ -138,6 +138,16 @@ Windows 原生 ComfyUI + WSL 项目时，通常填 Windows 主机 IP。
 }
 ```
 
+### 生成效果
+
+写实 hero 首帧：
+
+![写实 hero](assets/images/comfy-hero.png)
+
+章节 b-roll + 标题叠加：
+
+![章节 b-roll](assets/images/comfy-broll-01.png)
+
 ## 7.7 prompt 公式
 
 ```text

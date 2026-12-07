@@ -17,6 +17,21 @@
 - 智能体能读取项目、执行命令
 - 环境已经可用；如果还没装好，先看[第 2 章](02-environment.md)
 
+## 效果预览
+
+用本章示例生成的第一支视频大概是这样：
+
+![第一条视频标题页](assets/images/quickstart-title.png)
+*标题页：一个观点，一句副标题。*
+
+![第一条视频要点页](assets/images/quickstart-bullets.png)
+*要点页：旁白读什么，画面就强调什么。*
+
+![第一条视频引用页](assets/images/quickstart-quote.png)
+*结尾页：用一句话收束。*
+
+[查看完整演示 MP4](assets/clips/quickstart-demo.mp4)
+
 ## 1.2 对话版：按顺序说这四段话
 
 ### 第一步：检查环境

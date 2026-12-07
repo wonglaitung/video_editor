@@ -133,6 +133,29 @@ UI motion 是这套项目最有辨识度的画面系统：
 
 `hero` 会把图片铺满画面，并加上渐变压暗和标题。
 
+### UI 版式效果
+
+![desk 版式](assets/images/ui-desk.png)
+*desk：浮动卡片 + 便签，适合并列概念。*
+
+![flow 版式](assets/images/ui-flow.png)
+*flow：横向流程，适合 3–6 步。*
+
+![nodes 版式](assets/images/ui-nodes.png)
+*nodes：节点工作流，适合链路和依赖。*
+
+![compare 版式](assets/images/ui-compare.png)
+*compare：改前/改后对比。*
+
+![kanban 版式](assets/images/ui-kanban.png)
+*kanban：三列看板，适合任务状态。*
+
+![browser 版式](assets/images/ui-browser.png)
+*browser：浏览器窗口 + 侧栏，适合系统和后台。*
+
+![hero 片头](assets/images/ui-hero.png)
+*hero：全出血图片 + 标题，适合 ComfyUI 封面图做片头。*
+
 ## 4.5 图表
 
 ```json
@@ -152,6 +175,8 @@ UI motion 是这套项目最有辨识度的画面系统：
 - `engine: "matplotlib"`：更精细
 
 ## 4.6 示意图
+
+![diagram flow 示例](assets/images/diagram-flow.png)
 
 `diagram` 支持：
 
@@ -175,6 +200,8 @@ UI motion 是这套项目最有辨识度的画面系统：
   ]
 }
 ```
+
+![chart 示例](assets/images/chart-bar.png)
 
 ## 4.7 排版规则
 

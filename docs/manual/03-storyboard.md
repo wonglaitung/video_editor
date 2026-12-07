@@ -55,6 +55,13 @@
 
 两者表达同一件事，但不要求一字不差。
 
+### 分镜效果示例
+
+同一段分镜，标题页和要点页会这样呈现：
+
+![分镜标题页](assets/images/quickstart-title.png)
+![分镜要点页](assets/images/quickstart-bullets.png)
+
 ## 3.3 旁白规则
 
 ### 短句

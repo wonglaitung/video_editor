@@ -1,5 +1,21 @@
 # 截图素材清单
 
+实际可用的示例素材已经放在：
+
+- `../images/`：各章节截图
+- `../clips/`：快速通道演示 GIF/MP4
+
+生成示例：
+
+```bash
+python3 .claude/skills/video-explainer/scripts/generate.py \
+  --storyboard docs/manual/examples/storyboard.min.json \
+  --out /tmp/quickstart.mp4 \
+  --tts edge --voice zh-CN-XiaoxiaoNeural --comfy off
+```
+
+下面保留后续补拍清单。
+
 手册中的截图建议放在本目录。推荐命名：
 
 ```text

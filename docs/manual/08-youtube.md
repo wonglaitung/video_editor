@@ -81,6 +81,10 @@
 }
 ```
 
+封面效果：
+
+![YouTube 封面示例](assets/images/youtube-thumbnail.png)
+
 ### 封面规则
 
 - 一眼看懂主题

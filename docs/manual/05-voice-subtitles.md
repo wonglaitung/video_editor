@@ -100,6 +100,10 @@ TTS 缓存：
 - `成片.mp4`：已烧录字幕
 - `成片.srt`：可上传 YouTube
 
+生成后的字幕效果（已烧录）：
+
+![字幕效果](assets/images/subtitle-frame.png)
+
 ## 5.7 检查 CPS
 
 ```bash
