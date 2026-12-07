@@ -27,6 +27,8 @@ assert os.path.exists(out), "no output video"
 assert os.path.exists(srt), "no srt"
 assert os.path.exists(os.path.join(workdir, "youtube_description.md")), "no youtube description"
 assert os.path.exists(os.path.join(workdir, "thumbnail.png")), "no thumbnail"
+desc = open(os.path.join(workdir, "youtube_description.md"), encoding="utf-8").read()
+assert "备选标题" in desc and "备选标题一" in desc, "title alternatives missing"
 
 pix = subprocess.run(
     ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=pix_fmt", "-of", "csv=p=0", out],

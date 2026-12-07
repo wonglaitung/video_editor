@@ -94,11 +94,17 @@ def make_thumbnail(title, subtitle, right_img, out, output_label=""):
 
 
 def make_description(title, summary, chapters, tags, notes, out, srt_name="",
-                     width=1920, height=1080, fps=30):
+                     width=1920, height=1080, fps=30, title_alternatives=None):
     tags = [str(t).strip() for t in (tags or []) if str(t).strip()]
     hashtags = " ".join("#" + t.replace(" ", "").replace(",", "") for t in tags[:5])
+    alternatives = [str(a).strip() for a in (title_alternatives or []) if str(a).strip()]
 
-    lines = ["# YouTube 发布信息", "", "## 标题（建议）", "", title, "", "## 描述", "", summary.strip(), ""]
+    lines = ["# YouTube 发布信息", "", "## 标题（建议）", "", title, ""]
+    if alternatives:
+        lines.extend(["**备选标题：**", ""])
+        lines.extend(f"- {alt}" for alt in alternatives)
+        lines.append("")
+    lines.extend(["## 描述", "", summary.strip(), ""])
     chapters = [(t, label) for t, label in (chapters or []) if label]
     if len(chapters) >= 3:
         chapters.sort()

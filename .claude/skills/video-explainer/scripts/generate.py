@@ -221,11 +221,15 @@ def main():
 
         priority = ["diagram", "compare", "steps", "chart", "image_grid", "image", "code", "bullets"]
         visuals = [s.get("visual") or {} for s in segments_in]
-        chosen = None
-        for kind in priority:
-            chosen = next((v for v in visuals if v.get("type") == kind), None)
-            if chosen:
-                break
+        diagrams = [v for v in visuals if v.get("type") == "diagram"]
+        chosen = next((v for v in diagrams if v.get("layout") in ("layers", "tracks")), None)
+        if not chosen and diagrams:
+            chosen = diagrams[0]
+        if not chosen:
+            for kind in priority:
+                chosen = next((v for v in visuals if v.get("type") == kind), None)
+                if chosen:
+                    break
         thumb_src = None
         if chosen:
             thumb_src = os.path.join(work, "thumb_src.png")
@@ -235,11 +239,13 @@ def main():
                 thumb_src = None
 
         outdir = os.path.dirname(os.path.abspath(args.out)) or "."
-        thumb = youtube.make_thumbnail(title, subtitle, thumb_src, os.path.join(outdir, "thumbnail.png"))
+        thumb_title = yt.get("thumbnail_title") or title
+        thumb = youtube.make_thumbnail(thumb_title, subtitle, thumb_src, os.path.join(outdir, "thumbnail.png"))
         desc = youtube.make_description(
             title, summary, sections, tags, notes,
             os.path.join(outdir, "youtube_description.md"),
             srt_name=os.path.basename(out_srt), width=width, height=height, fps=fps,
+            title_alternatives=yt.get("title_alternatives"),
         )
         print(f"youtube -> {desc}, {thumb}")
 

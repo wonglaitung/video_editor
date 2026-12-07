@@ -9,6 +9,10 @@
   "voice": "zh-CN-XiaoxiaoNeural",
   "youtube": {
     "title": "三个要点：快速入门",
+    "title_alternatives": [
+      "先定边界，再写流程：三个要点",
+      "为什么你的方案总跑偏？先看这三个要点"
+    ],
     "subtitle": "定边界 · 写流程 · 看数据",
     "description": "用三分钟讲清三个要点：先定边界，再写流程，最后用数据说话。",
     "tags": ["教程", "效率", "AI"],

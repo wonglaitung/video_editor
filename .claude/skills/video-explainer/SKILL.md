@@ -130,17 +130,21 @@ python3 .claude/skills/video-explainer/scripts/storyboard.py \
 - `youtube_description.md`：标题、简介、章节、标签与上传建议
 - `thumbnail.png`：1280×720 缩略图
 
-章节时间自动取自分镜里的 `section` 段；缩略图右侧自动选用第一张 `diagram/compare/steps/chart/image` 画面。可在分镜根节点用 `youtube` 覆盖文案：
+章节时间自动取自分镜里的 `section` 段；缩略图优先选用 `diagram` 里的 `layers/tracks`，否则用第一张示意图。可在分镜根节点用 `youtube` 覆盖文案：
 
 ```json
 "youtube": {
   "title": "视频标题",
+  "title_alternatives": ["备选标题一", "备选标题二"],
+  "thumbnail_title": "缩略图短标题（可含换行）",
   "subtitle": "缩略图副标题",
   "description": "视频简介正文",
   "tags": ["教程", "AI", "语音识别"],
   "notes": "免责声明或补充说明"
 }
 ```
+
+标题写法：**用大白话说清"谁在什么场景遇到什么问题"**，不要用行业黑话。例如用"会议里中英粤混说，字幕总跟不上？"，而不是"三语语音转写"。建议同时给 2 条备选标题。
 
 不需要素材时加 `--no-youtube`。
 
