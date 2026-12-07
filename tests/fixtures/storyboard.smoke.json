@@ -15,6 +15,19 @@
     {
       "narration": "第一点，第二点。",
       "visual": {"type": "bullets", "title": "要点", "items": ["第一点", "第二点"], "animate": true}
+    },
+    {
+      "narration": "界面动效测试。",
+      "visual": {
+        "type": "ui",
+        "layout": "flow",
+        "title": "四步流程",
+        "subtitle": "矢量动效",
+        "cards": [
+          {"title": "定边界", "desc": "岗位说明", "icon": "doc", "color": "pink"},
+          {"title": "卡流程", "desc": "关键审核", "icon": "lock", "color": "blue"}
+        ]
+      }
     }
   ]
 }

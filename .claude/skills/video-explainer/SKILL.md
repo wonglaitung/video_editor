@@ -30,7 +30,7 @@ description: 从分镜 JSON 从头生成教程/知识讲解视频，本地或在
 /video-explainer --storyboard 分镜.json --out 成片.mp4 --tts edge
 ```
 
-默认 1920×1080、30fps、深色主题、自动叠加顶部进度条，并自动生成同名 `.srt`、`youtube_description.md`、`thumbnail.png`。
+默认 1920×1080、30fps、深色主题、自动叠加顶部进度条，并自动生成同名 `.srt`、`youtube_description.md`、`thumbnail.png`。需要浅灰网格 + 白卡片 + 便签的 UI 动效风格时，把 `theme` 设为 `ui`（或 `viz`），画面用 `type: "ui"`。
 
 ## 参数说明
 
@@ -44,7 +44,7 @@ description: 从分镜 JSON 从头生成教程/知识讲解视频，本地或在
 | `--tts-rate` | edge 语速，如 `+10%` |
 | `--speaker` | CosyVoice2 说话人（如 `中文女`） |
 | `--tts-command` | 自定义 TTS 命令模板（`{text}`/`{text_file}`/`{out}`） |
-| `--resolution` / `--fps` / `--theme` | 覆盖分镜里的分辨率/帧率/主题（`dark`/`light`） |
+| `--resolution` / `--fps` / `--theme` | 覆盖分镜里的分辨率/帧率/主题（`dark`/`light`/`ui`/`viz`） |
 | `--bgm` / `--bgm-volume` | 背景音乐与音量 |
 | `--bgm-fade` / `--no-duck` | 背景乐淡入淡出秒数（默认 1） / 关闭按旁白自动闪避 |
 | `--transition` | 段落转场：`fade`(默认)/`none` |
@@ -52,7 +52,7 @@ description: 从分镜 JSON 从头生成教程/知识讲解视频，本地或在
 | `--no-progress` | 不叠加顶部进度条 |
 | `--no-youtube` | 不生成 `youtube_description.md` 与 `thumbnail.png` |
 | `--youtube-title` / `--youtube-tags` | 覆盖 YouTube 标题 / 标签（逗号分隔） |
-| `--comfy` | ComfyUI 画面总开关：`auto`(默认，失败回退)/`on`(强制)/`off`(关闭) |
+| `--comfy` | ComfyUI 画面总开关：`auto`(默认，失败回退)/`on`(强制)/`off`(关闭)；同时控制 `youtube.hero` 封面 |
 | `--mode` | 项目模式：`explainer`(默认)/`aroll`；也可在分镜根节点写 `mode` |
 | `--aroll` / `--no-aroll` | 显式开启/关闭叙述段主画面，覆盖 `mode` |
 | `--aroll-duration` / `--aroll-megapixels` | 单段最长秒数（默认 10）/ 分辨率（默认 0.35MP） |
@@ -95,7 +95,34 @@ python3 .claude/skills/video-explainer/scripts/storyboard.py \
 }
 ```
 
-支持的 `visual.type`：`title` / `agenda`（目录）/ `section`（章节分隔）/ `text` / `bullets` / `compare` / `steps` / `quote` / `image_grid` / `image` / `chart`（bar/line）/ `code` / `diagram` / `video`。
+支持的 `visual.type`：`title` / `agenda`（目录）/ `section`（章节分隔）/ `text` / `bullets` / `compare` / `steps` / `quote` / `image_grid` / `image` / `chart`（bar/line）/ `code` / `diagram` / `ui` / `video`。
+
+### UI motion 矢量动效
+
+`ui` 用于复刻浅灰网格、白卡片、便签、浏览器、节点流程、看板这类 2D 动效科普风格。纯 Pillow 逐帧绘制，不依赖 ComfyUI；完整示例见 `templates/ui_motion.example.json`。
+
+```json
+{
+  "type": "ui",
+  "layout": "desk",
+  "eyebrow": "PART 02 / 05",
+  "title": "把 AI 当新员工来带",
+  "subtitle": "定边界 · 发手册 · 卡流程 · 看对比",
+  "cards": [
+    {"title": "岗位说明书", "desc": "写初稿 / 查资料", "icon": "doc", "color": "pink"},
+    {"title": "关键卡点", "desc": "发布前等审核", "icon": "lock", "color": "orange"}
+  ],
+  "notes": ["人说了算", "先定边界"]
+}
+```
+
+- `layout`：`desk`（浮动卡片 + 便签）/ `browser`（浏览器窗口 + 侧栏）/ `nodes`（节点工作流 + 虚线箭头）/ `flow`（横向流程）/ `kanban`（三列看板）/ `compare`（改前改后）/ `hero`（全出血图片 + 标题，需 `path`）。
+- 通用字段：`eyebrow`、`title`、`subtitle`、`cards`、`notes`、`anim_fps`（默认 12）。
+- 专用字段：`browser` 用 `url` / `items`；`nodes` 用 `nodes`；`kanban` 用 `columns`；`compare` 用 `left` / `right`。
+- `cards` 支持 `title` / `desc` / `icon` / `color`；`icon` 可选 `doc` / `folder` / `browser` / `check` / `chart` / `lock` / `bot` / `node` / `spark`。
+- `color` 可选 `pink` / `blue` / `green` / `orange` / `purple` / `yellow`。
+- 动画包含卡片错峰弹入、便签浮动、节点连线生长、聚焦卡片高亮；`anim_fps` 控制逐帧采样率，最终仍输出项目 `fps`。
+- 画面内部按 1920×1080 排版后缩放到目标分辨率，1280×720 / 4K 均可直接使用。
 
 `diagram` 用于原生重绘示意图，`layout` 支持：
 
@@ -136,7 +163,7 @@ python3 .claude/skills/video-explainer/scripts/storyboard.py \
 - `youtube_description.md`：标题、简介、章节、标签与上传建议
 - `thumbnail.png`：1280×720 缩略图
 
-章节时间自动取自分镜里的 `section` 段；缩略图优先选用 `diagram` 里的 `layers/tracks`，否则用第一张示意图。可在分镜根节点用 `youtube` 覆盖文案：
+章节时间自动取自分镜里的 `section` 段（`video` / `ui` 带 `part` 也计入）；缩略图优先用 `youtube.hero` 生成的动漫插画，否则选用 `ui` / `diagram` 里的示意页。可在分镜根节点用 `youtube` 覆盖文案：
 
 ```json
 "youtube": {
@@ -146,9 +173,21 @@ python3 .claude/skills/video-explainer/scripts/storyboard.py \
   "subtitle": "缩略图副标题",
   "description": "视频简介正文",
   "tags": ["教程", "AI", "语音识别"],
-  "notes": "免责声明或补充说明"
+  "notes": "免责声明或补充说明",
+  "hero": {
+    "prompt": "anime style illustration, engineer onboarding a robot colleague, no text, no logos",
+    "duration": 3,
+    "megapixels": 0.5,
+    "seed": 42,
+    "full_bleed": true
+  }
 }
 ```
+
+- `hero.prompt`：用 ComfyUI MiniMax H3 生成动漫风格封面，取首帧作为 `thumbnail.png`。
+- `full_bleed: true`：插画铺满 1280×720，左侧叠加深色渐变与大标题；不写则退回普通左右分栏缩略图。
+- 也可用 `"hero": {"path": "封面.png"}` 直接引用本地插画。
+- `--comfy off` 时不会调用 ComfyUI；`auto` 失败自动回退静态缩略图。
 
 标题写法：**用大白话说清"谁在什么场景遇到什么问题"**，不要用行业黑话。例如用"会议里中英粤混说，字幕总跟不上？"，而不是"三语语音转写"。建议同时给 2 条备选标题。
 
@@ -165,6 +204,8 @@ python3 .claude/skills/video-explainer/scripts/generate.py --storyboard story.js
 # aroll：叙述段默认生成 I2V 连续主画面
 python3 .claude/skills/video-explainer/scripts/generate.py --storyboard story.json --out final.mp4 --mode aroll
 ```
+
+**混合风格推荐**：正片用 `theme: "ui"` + `type: "ui"` 做矢量动效，封面用 `youtube.hero.prompt` 让 ComfyUI 生成动漫插画；两种能力互不干扰。`ui` 不会走 a-roll，也不消耗 ComfyUI 生成时间。
 
 也可以在分镜根节点固定项目模式：
 

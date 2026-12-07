@@ -55,6 +55,7 @@ video_editor/
         ├── scripts/storyboard.py       # Markdown 脚本转分镜
         ├── scripts/tts.py              # TTS 引擎抽象
         ├── scripts/render_pillow.py    # 图文/图表渲染
+        ├── scripts/render_ui.py        # UI motion 矢量动效
         ├── scripts/render_animated.py  # 逐条/生长动画
         ├── scripts/render_mpl.py       # matplotlib 图表
         ├── scripts/compose.py          # 合成
@@ -63,6 +64,7 @@ video_editor/
         ├── scripts/comfy.py            # MiniMax H3 文生视频
         ├── templates/storyboard.example.json
         ├── templates/storyboard.video.example.json
+        ├── templates/ui_motion.example.json
         ├── templates/minimax_h3_t2v_api.json
         └── templates/script.example.md
 ```
@@ -92,7 +94,8 @@ video_editor/
 - TTS 统一语速配音，按配音时长重排画面，重建字幕/进度条并混音
 
 ### .claude/skills/video-explainer/scripts/generate.py
-- 读取分镜 JSON，调用 `tts.py` 配音、`render_pillow.py`/`render_animated.py`/`render_mpl.py` 渲染画面、`compose.py` 合成输出；默认 explainer 模式用 ComfyUI 生成章节 b-roll，`aroll` 模式再让叙述段生成 I2V 主画面，失败回退静态页
+- 读取分镜 JSON，调用 `tts.py` 配音、`render_pillow.py`/`render_ui.py`/`render_animated.py`/`render_mpl.py` 渲染画面、`compose.py` 合成输出；默认 explainer 模式用 ComfyUI 生成章节 b-roll，`aroll` 模式再让叙述段生成 I2V 主画面，失败回退静态页
+- `ui` 类型渲染浅灰网格/白卡片/便签/浏览器/节点看板，适合复刻 2D 矢量科普风格；`youtube.hero.prompt` 可用 ComfyUI 生成动漫全出血封面
 
 ### .claude/skills/video-explainer/scripts/storyboard.py
 - Markdown 脚本转分镜 JSON：标题/小节/要点/段落
@@ -102,6 +105,12 @@ video_editor/
 
 ### .claude/skills/video-explainer/scripts/youtube.py
 - 自动生成 `youtube_description.md`（含章节）与 1280×720 `thumbnail.png`
+- `full_bleed=True` 时把 `youtube.hero` 插画铺满并叠加大标题，适合动漫封面
+
+### .claude/skills/video-explainer/scripts/render_ui.py
+- `ui` 类型逐帧渲染：`desk`/`browser`/`nodes`/`flow`/`kanban`/`compare`/`hero`
+- 浅灰网格背景、白卡片、彩色便签、虚线箭头、卡片错峰弹入与聚焦高亮
+- 内部按 1920×1080 排版，输出前缩放到目标分辨率；`anim_fps` 控制逐帧采样率
 
 ### .claude/skills/video-explainer/scripts/comfy_client.py
 - ComfyUI API：`--check`、提交 API 工作流、轮询与下载产物

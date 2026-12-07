@@ -65,6 +65,7 @@ video_editor/
         ├── scripts/storyboard.py
         ├── scripts/tts.py
         ├── scripts/render_pillow.py
+        ├── scripts/render_ui.py
         ├── scripts/render_animated.py
         ├── scripts/render_mpl.py
         ├── scripts/compose.py
@@ -73,6 +74,7 @@ video_editor/
         ├── scripts/comfy.py
         ├── templates/storyboard.example.json
         ├── templates/storyboard.video.example.json
+        ├── templates/ui_motion.example.json
         ├── templates/minimax_h3_t2v_api.json
         └── templates/script.example.md
 ```
@@ -86,7 +88,7 @@ video_editor/
 | `/video-to-gif` | 视频转 GIF，控制体积 | `/video-to-gif in.mp4 -w 480 -r 10` |
 | `/video-subtitle` | 语音识别生成字幕、优化、烧录、变速重定时、进度条 | `/video-subtitle in.mp4` |
 | `/video-dub` | TTS 统一语速配音并按配音重排画面 | `/video-dub --video in.mp4 --srt in.srt --output out.mp4` |
-| `/video-explainer` | 从分镜 JSON 从头生成教程视频 | `/video-explainer --storyboard story.json --out out.mp4` |
+| `/video-explainer` | 从分镜 JSON 生成教程/UI 动效视频，支持 ComfyUI 章节 b-roll 与 hero 封面 | `/video-explainer --storyboard story.json --out out.mp4` |
 
 ## 命令行用法
 
@@ -177,11 +179,79 @@ python3 .claude/skills/video-explainer/scripts/storyboard.py \
 python3 .claude/skills/video-explainer/scripts/generate.py --storyboard 分镜.json --out 成片.mp4
 ```
 
-分镜 JSON 的每段包含 `narration`（旁白）和 `visual`（`title`/`agenda`/`section`/`text`/`bullets`/`compare`/`steps`/`quote`/`image_grid`/`image`/`chart`/`code`/`diagram`）。`diagram` 原生重绘示意图（`cards`/`matrix`/`layers`/`flow`/`tracks`）；`chart` 可加 `"engine": "matplotlib"` 用 matplotlib 绘制。脚本按旁白时长渲染画面，自动完成配音、字幕、进度条与合成。`bullets`/`chart` 加 `"animate": true` 可启用逐条出现/图表生长；`--transition fade|none` 控制段落淡入淡出；`--bgm` 加背景乐并自动循环/淡入淡出/按旁白闪避。TTS 用 `--tts auto|cosyvoice2|piper|edge` 切换。
+分镜 JSON 的每段包含 `narration`（旁白）和 `visual`（`title`/`agenda`/`section`/`text`/`bullets`/`compare`/`steps`/`quote`/`image_grid`/`image`/`chart`/`code`/`diagram`/`ui`/`video`）。`diagram` 原生重绘示意图（`cards`/`matrix`/`layers`/`flow`/`tracks`）；`chart` 可加 `"engine": "matplotlib"`；`ui` 渲染 2D 矢量动效；`video` 调用 ComfyUI 生成 b-roll。脚本按旁白时长渲染画面，自动完成配音、字幕、进度条与合成。`bullets`/`chart` 加 `"animate": true` 可启用逐条出现/图表生长；`--transition fade|none` 控制段落淡入淡出；`--bgm` 加背景乐并自动循环/淡入淡出/按旁白闪避。TTS 用 `--tts auto|cosyvoice2|piper|edge` 切换。
 
-每次出片还会在输出目录自动生成 `youtube_description.md` 和 `thumbnail.png`；章节取自分镜里的 `section` 段，缩略图自动选用第一张示意图。可在分镜根节点加 `youtube` 对象覆盖标题、简介、标签与说明；不需要时加 `--no-youtube`。
+### UI motion 版式
 
-默认接入本地 ComfyUI，但分两种模式：`explainer`（默认）只给 `section` 章节页生成 b-roll，图文/图表/代码保留静态；`aroll` 模式让叙述段默认生成 I2V 连续主画面。用分镜根节点 `"mode": "aroll"` 或 CLI `--mode aroll` 切换；`--no-aroll` 只保留章节 b-roll，`--comfy off` 全部关闭，`--comfy on` 强制。ComfyUI 不可用时自动回退静态页；每段可用 `comfy_prompt` 定制画面，`keyword` 叠加顶部关键词。先用 `python3 .claude/skills/video-explainer/scripts/comfy_client.py --check` 确认连接。
+`ui` 用纯 Pillow 逐帧绘制，适合浅灰网格、白卡片、便签、浏览器、节点流程、看板这类 2D 科普风格。`layout` 支持：
+
+- `desk`：浮动卡片 + 便签
+- `browser`：浏览器窗口 + 侧栏
+- `nodes`：节点工作流 + 虚线箭头
+- `flow`：横向流程
+- `kanban`：三列看板
+- `compare`：改前/改后对比
+- `hero`：全出血图片 + 标题，需 `path`，适合把 ComfyUI hero 图用作片头
+
+```json
+{
+  "type": "ui",
+  "layout": "desk",
+  "eyebrow": "PART 02 / 05",
+  "title": "把 AI 当新员工来带",
+  "subtitle": "定边界 · 发手册 · 卡流程 · 看对比",
+  "cards": [
+    {"title": "岗位说明书", "desc": "写初稿 / 查资料", "icon": "doc", "color": "pink"},
+    {"title": "关键卡点", "desc": "发布前等审核", "icon": "lock", "color": "orange"}
+  ],
+  "notes": ["人说了算", "先定边界"]
+}
+```
+
+完整示例见 `templates/ui_motion.example.json`：
+
+```bash
+python3 .claude/skills/video-explainer/scripts/generate.py \
+  --storyboard .claude/skills/video-explainer/templates/ui_motion.example.json --out ui_motion.mp4
+```
+
+### ComfyUI b-roll 与 hero
+
+- **章节转场 b-roll**：用 `type: "video"`，带 `number` / `title` / `subtitle` / `part`；ComfyUI 生成片段后自动叠加章节标题，并计入 YouTube 章节。
+- **片头/封面 hero**：在 `youtube.hero` 里写 `prompt`、`duration`、`megapixels`、`seed`；生成后取首帧作为封面。`full_bleed: true` 时铺满 1280×720 并叠加大标题。
+- **风格一致**：hero 要和 b-roll 保持同一风格。写实 b-roll 用 `cinematic photorealistic photograph...`；动漫 b-roll 才用 `anime style illustration...`。
+- `--comfy off` 关闭所有 ComfyUI；`auto`（默认）失败回退静态页；`on` 强制。先用 `python3 .claude/skills/video-explainer/scripts/comfy_client.py --check` 确认连接。
+
+```json
+{
+  "type": "video",
+  "prompt": "dark security operations center, slow push-in, cinematic, no text, no logos",
+  "duration": 4,
+  "seed": 101,
+  "number": "01",
+  "title": "真实教训",
+  "subtitle": "四类事件，同一组缺口",
+  "part": "PART 01 / 05"
+}
+```
+
+```json
+"youtube": {
+  "hero": {
+    "prompt": "cinematic photorealistic corporate photograph, one bank engineer and one white humanoid robot reviewing a document, no text, no logos",
+    "duration": 3,
+    "megapixels": 0.5,
+    "seed": 5253,
+    "full_bleed": true
+  }
+}
+```
+
+每次出片还会在输出目录自动生成 `youtube_description.md` 和 `thumbnail.png`；章节取自分镜里的 `section` 段（`video`/`ui` 带 `part` 也计入），缩略图优先用 `youtube.hero` 的 hero 图，否则选用 `ui`/`diagram` 示意图。可在分镜根节点加 `youtube` 对象覆盖标题、简介、标签与说明；不需要时加 `--no-youtube`。
+
+默认接入本地 ComfyUI，但分两种模式：`explainer`（默认）只给 `section` 章节页和显式 `video` 段生成 b-roll，图文/图表/代码/`ui` 保留本地渲染；`aroll` 模式让叙述段默认生成 I2V 连续主画面。用分镜根节点 `"mode": "aroll"` 或 CLI `--mode aroll` 切换；`--no-aroll` 只保留章节 b-roll，`--comfy off` 全部关闭，`--comfy on` 强制。ComfyUI 不可用时自动回退静态页；每段可用 `comfy_prompt` 定制画面，`keyword` 叠加顶部关键词。
+
+**混合复刻推荐**：正片用 `theme: "ui"` + `type: "ui"` 做矢量动效；章节转场用 ComfyUI b-roll；封面/片头用 `youtube.hero.prompt` 生成同风格 hero 并 `full_bleed: true` 铺满。写实、动漫都可以，关键是 hero 与 b-roll 保持一致。
 
 ## 典型流程
 

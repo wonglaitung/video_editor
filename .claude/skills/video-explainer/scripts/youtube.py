@@ -53,7 +53,10 @@ def _fit_lines(text, max_width, start, max_lines=2, bold=True):
     return lines, font, size
 
 
-def make_thumbnail(title, subtitle, right_img, out, output_label=""):
+def make_thumbnail(title, subtitle, right_img, out, output_label="", full_bleed=False):
+    if full_bleed and right_img and os.path.exists(right_img):
+        return make_hero_thumbnail(title, subtitle, right_img, out, output_label)
+
     img = Image.new("RGB", (W, H), BG)
     draw = ImageDraw.Draw(img)
 
@@ -90,6 +93,51 @@ def make_thumbnail(title, subtitle, right_img, out, output_label=""):
         draw.rectangle([sx, sy + shot.height + 22, sx + 150, sy + shot.height + 28], fill=ACCENT)
 
     img.save(out)
+    return out
+
+
+def make_hero_thumbnail(title, subtitle, image_path, out, output_label=""):
+    src = Image.open(image_path).convert("RGB")
+    scale = max(W / src.width, H / src.height)
+    src = src.resize((max(W, int(src.width * scale)), max(H, int(src.height * scale))), Image.LANCZOS)
+    left = (src.width - W) // 2
+    top = (src.height - H) // 2
+    img = src.crop((left, top, left + W, top + H)).convert("RGBA")
+
+    overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    od = ImageDraw.Draw(overlay)
+    for x in range(W):
+        alpha = int(205 * max(0.0, 1 - x / (W * 0.78)))
+        od.line([(x, 0), (x, H)], fill=(8, 10, 14, alpha))
+    for y in range(int(H * 0.58), H):
+        alpha = int(90 * (y - H * 0.58) / (H * 0.42))
+        od.line([(0, y), (W, y)], fill=(8, 10, 14, alpha))
+    img = Image.alpha_composite(img, overlay)
+
+    draw = ImageDraw.Draw(img)
+    title_lines, title_font, title_size = _fit_lines(title, 650, 92, 3, bold=True)
+    y = 92
+    bar_h = (title_size + 16) * len(title_lines)
+    draw.rectangle([72, y + 8, 82, y + 8 + bar_h], fill=(255, 111, 174, 255))
+    for line in title_lines:
+        draw.text((108, y), line, font=title_font, fill=(255, 255, 255, 255),
+                  stroke_width=6, stroke_fill=(8, 10, 14, 190))
+        y += title_size + 16
+
+    y += 10
+    sub_text = subtitle if isinstance(subtitle, str) else " · ".join(subtitle or [])
+    if sub_text:
+        sub_font = load_font(FONT_REGULAR, 30)
+        for line in _wrap(sub_text, sub_font, 620, 2):
+            draw.text((110, y), line, font=sub_font, fill=(246, 246, 246, 255),
+                      stroke_width=4, stroke_fill=(8, 10, 14, 180))
+            y += 42
+
+    if output_label:
+        draw.text((110, H - 68), output_label, font=load_font(FONT_REGULAR, 22),
+                  fill=(230, 230, 230, 255), stroke_width=3, stroke_fill=(8, 10, 14, 180))
+
+    img.convert("RGB").save(out)
     return out
 
 

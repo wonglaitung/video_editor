@@ -25,7 +25,16 @@ THEMES = {
         "accent": (37, 99, 235),
         "card": (243, 244, 246),
     },
+    "ui": {
+        "bg": (244, 244, 242),
+        "fg": (30, 34, 40),
+        "muted": (107, 114, 128),
+        "accent": (62, 139, 255),
+        "card": (255, 255, 255),
+    },
 }
+
+THEMES["viz"] = THEMES["ui"]
 
 FONT_REGULAR = [
     os.path.expanduser("~/.local/share/fonts/NotoSansCJKsc-Regular.otf"),
@@ -464,8 +473,8 @@ def render_video_overlay(spec, size, theme_name="dark", index=1, total=1):
     img = Image.alpha_composite(img, scrim)
     draw = ImageDraw.Draw(img)
 
-    fg = tuple(theme["fg"]) + (255,)
-    muted = tuple(theme["muted"]) + (255,)
+    fg = (255, 255, 255, 255)
+    muted = (200, 204, 212, 255)
     accent = tuple(theme["accent"]) + (255,)
 
     draw.rectangle([0, 0, 16, h], fill=accent)
@@ -664,6 +673,9 @@ RENDERERS = {
 def render_slide(spec, size=(1920, 1080), theme_name="dark", index=1, total=1):
     theme = THEMES.get(theme_name, THEMES["dark"])
     kind = spec.get("type", "bullets")
+    if kind == "ui":
+        from render_ui import render_snapshot
+        return render_snapshot(spec, size=size, theme_name=theme_name)
     renderer = RENDERERS.get(kind, render_bullets)
     return renderer(spec, size, theme, index, total)
 

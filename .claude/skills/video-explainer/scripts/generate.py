@@ -20,6 +20,7 @@ import soundfile as sf
 from compose import build_srt, concat_audio, concat_videos, finalize, add_bgm
 from render_pillow import render_slide, render_video_overlay, render_keyword_overlay
 import render_animated
+import render_ui
 import comfy
 import youtube
 from tts import synthesize
@@ -89,6 +90,14 @@ def aroll_spec(visual, narration, duration, args):
 def extract_last_frame(clip, out):
     subprocess.run([
         "ffmpeg", "-y", "-v", "error", "-sseof", "-0.2", "-i", clip,
+        "-frames:v", "1", "-update", "1", out,
+    ], check=True)
+    return out
+
+
+def extract_first_frame(clip, out):
+    subprocess.run([
+        "ffmpeg", "-y", "-v", "error", "-i", clip,
         "-frames:v", "1", "-update", "1", out,
     ], check=True)
     return out
@@ -201,7 +210,7 @@ def main():
         narration = item.get("narration") or item.get("text") or ""
         visual = item.get("visual") or {"type": "bullets", "title": narration[:16], "items": [narration]}
         if visual.get("type") == "section" or (
-            visual.get("type") == "video" and visual.get("part")
+            visual.get("type") in ("video", "ui") and visual.get("part")
         ):
             sections.append((start, visual.get("title") or visual.get("number") or "章节"))
         audio = os.path.join(work, f"seg_{i:02d}.wav")
@@ -318,6 +327,14 @@ def main():
                     ], check=True)
                 built = True
 
+        if not built and visual.get("type") == "ui":
+            render_ui.render_segment(
+                visual, (width, height), theme, total, fps, seg_video,
+                crf=args.crf, preset="veryfast", index=i, total=len(segments_in),
+                fade=fade, fade_duration=td,
+            )
+            built = True
+
         if not built:
             animated = visual.get("animate") and render_animated.render_segment(
                 visual, (width, height), theme, total, fps,
@@ -401,7 +418,7 @@ def main():
         )
         notes = yt.get("notes") or ""
 
-        priority = ["diagram", "compare", "steps", "chart", "image_grid", "image", "code", "bullets"]
+        priority = ["ui", "diagram", "compare", "steps", "chart", "image_grid", "image", "code", "bullets"]
         visuals = [s.get("visual") or {} for s in segments_in]
         diagrams = [v for v in visuals if v.get("type") == "diagram"]
         chosen = next((v for v in diagrams if v.get("layout") in ("layers", "tracks")), None)
@@ -412,8 +429,39 @@ def main():
                 chosen = next((v for v in visuals if v.get("type") == kind), None)
                 if chosen:
                     break
+
+        hero = yt.get("hero") or data.get("hero") or {}
+        if isinstance(hero, str):
+            hero = {"path": hero}
+        hero_prompt = hero.get("prompt") or yt.get("hero_prompt") or data.get("hero_prompt")
+        hero_path = hero.get("path")
+        hero_full = bool(hero.get("full_bleed", True))
         thumb_src = None
-        if chosen:
+        full_bleed = False
+        if hero_path and os.path.exists(hero_path):
+            thumb_src = hero_path
+            full_bleed = hero_full
+        elif hero_prompt and args.comfy != "off":
+            try:
+                hero_clip = comfy.generate_clip(
+                    hero_prompt,
+                    duration=float(hero.get("duration", 3.0)),
+                    seed=hero.get("seed"),
+                    megapixels=float(hero.get("megapixels", 0.5)),
+                    aspect=hero.get("aspect", "16:9 (Widescreen)"),
+                    workflow_path=args.comfy_workflow,
+                    cache=not args.no_comfy_cache,
+                    timeout=args.comfy_timeout,
+                )
+                hero_png = os.path.join(work, "hero.png")
+                extract_first_frame(hero_clip, hero_png)
+                thumb_src = hero_png
+                full_bleed = hero_full
+            except (Exception, SystemExit) as exc:
+                if args.comfy == "on":
+                    raise
+                print(f"[comfy] hero 封面生成失败，回退静态缩略图：{exc}")
+        if not thumb_src and chosen:
             thumb_src = os.path.join(work, "thumb_src.png")
             try:
                 render_slide(chosen, size=(width, height), theme_name=theme, index=1, total=1).save(thumb_src)
@@ -422,7 +470,10 @@ def main():
 
         outdir = os.path.dirname(os.path.abspath(args.out)) or "."
         thumb_title = yt.get("thumbnail_title") or title
-        thumb = youtube.make_thumbnail(thumb_title, subtitle, thumb_src, os.path.join(outdir, "thumbnail.png"))
+        thumb = youtube.make_thumbnail(
+            thumb_title, subtitle, thumb_src, os.path.join(outdir, "thumbnail.png"),
+            full_bleed=full_bleed,
+        )
         desc = youtube.make_description(
             title, summary, sections, tags, notes,
             os.path.join(outdir, "youtube_description.md"),

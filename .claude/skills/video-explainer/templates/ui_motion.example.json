@@ -1,0 +1,95 @@
+{
+  "mode": "explainer",
+  "resolution": [1920, 1080],
+  "fps": 30,
+  "theme": "ui",
+  "voice": "zh-CN-XiaoxiaoNeural",
+  "youtube": {
+    "title": "把 AI 当新员工来带：从许愿到可控",
+    "title_alternatives": [
+      "AI 总翻车？因为你把它当许愿神灯",
+      "别让 AI 自由发挥：定边界、发手册、卡流程"
+    ],
+    "thumbnail_title": "AI 总翻车？\n因为你把它当神灯",
+    "subtitle": "定边界 · 发手册 · 卡流程 · 看对比",
+    "description": "用一套可执行的流程，把 AI 从许愿神灯变成能交付、可审核、可追责的数字新员工。",
+    "tags": ["AI", "教程", "效率", "工作流"],
+    "hero": {
+      "prompt": "anime style illustration, a young engineer onboarding a friendly robot colleague at a desk, modern office, warm light, detailed, no text, no logos",
+      "duration": 3,
+      "megapixels": 0.5,
+      "seed": 42,
+      "full_bleed": true
+    }
+  },
+  "segments": [
+    {
+      "narration": "很多人用 AI 总翻车，是因为一上来就把它当许愿神灯。",
+      "visual": {
+        "type": "ui",
+        "layout": "desk",
+        "eyebrow": "PART 01 / 04",
+        "title": "把 AI 当新员工来带",
+        "subtitle": "定边界 · 发手册 · 卡流程 · 看对比",
+        "cards": [
+          {"title": "岗位说明书", "desc": "写初稿 / 查资料 / 不做最终审批", "icon": "doc", "color": "pink"},
+          {"title": "员工手册", "desc": "规范、边界、避坑指南", "icon": "folder", "color": "blue"},
+          {"title": "关键卡点", "desc": "发布前必须停下来等审核", "icon": "lock", "color": "orange"},
+          {"title": "改前改后", "desc": "用对照数据说话", "icon": "chart", "color": "green"}
+        ],
+        "notes": ["人说了算", "先定边界", "不碰硬规矩"]
+      }
+    },
+    {
+      "narration": "第一步定边界，第二步发手册，第三步卡流程，最后看对比。",
+      "visual": {
+        "type": "ui",
+        "layout": "flow",
+        "eyebrow": "PART 02 / 04",
+        "title": "四步把 AI 带上岗",
+        "subtitle": "从许愿到可控",
+        "cards": [
+          {"title": "定边界", "desc": "岗位说明书", "icon": "doc", "color": "pink"},
+          {"title": "发手册", "desc": "规范与避坑", "icon": "folder", "color": "blue"},
+          {"title": "卡流程", "desc": "关键点必审核", "icon": "lock", "color": "orange"},
+          {"title": "看对比", "desc": "用数据复盘", "icon": "chart", "color": "green"}
+        ]
+      }
+    },
+    {
+      "narration": "把需求、检索、生成、校验和审核串成一条可追溯的工作流。",
+      "visual": {
+        "type": "ui",
+        "layout": "nodes",
+        "eyebrow": "PART 03 / 04",
+        "title": "一条可追溯的工作流",
+        "subtitle": "输入、生成、校验、审核",
+        "nodes": [
+          {"title": "需求", "desc": "说清楚要什么", "icon": "doc", "color": "pink"},
+          {"title": "检索", "desc": "找资料与约束", "icon": "folder", "color": "blue"},
+          {"title": "生成", "desc": "写初稿", "icon": "spark", "color": "purple"},
+          {"title": "校验", "desc": "跑测试与规则", "icon": "check", "color": "green"},
+          {"title": "审核", "desc": "人来拍板", "icon": "lock", "color": "orange"}
+        ]
+      }
+    },
+    {
+      "narration": "在浏览器里看板管理任务，在对比页复盘改前改后。",
+      "visual": {
+        "type": "ui",
+        "layout": "browser",
+        "eyebrow": "PART 04 / 04",
+        "title": "把流程放进日常工作台",
+        "subtitle": "看板、记录、对照数据",
+        "url": "workflow.local/agent",
+        "items": ["岗位说明", "流程卡点", "审核记录", "对照数据"],
+        "cards": [
+          {"title": "输入", "desc": "需求 / 资料 / 边界", "icon": "doc", "color": "pink"},
+          {"title": "处理", "desc": "生成 / 检索 / 校验", "icon": "bot", "color": "blue"},
+          {"title": "审核", "desc": "关键卡点人工确认", "icon": "check", "color": "green"},
+          {"title": "输出", "desc": "发布 / 留档 / 复盘", "icon": "folder", "color": "orange"}
+        ]
+      }
+    }
+  ]
+}
