@@ -181,7 +181,7 @@ python3 .claude/skills/video-explainer/scripts/generate.py --storyboard 分镜.j
 
 每次出片还会在输出目录自动生成 `youtube_description.md` 和 `thumbnail.png`；章节取自分镜里的 `section` 段，缩略图自动选用第一张示意图。可在分镜根节点加 `youtube` 对象覆盖标题、简介、标签与说明；不需要时加 `--no-youtube`。
 
-可选接入本地 ComfyUI 做文生视频 b-roll：分镜里写 `{"type":"video","prompt":"...","duration":3}`，技能会调用内置的 MiniMax H3 API 工作流，生成后按旁白时长裁切并丢弃自带音频。先用 `python3 .claude/skills/video-explainer/scripts/comfy_client.py --check` 确认连接。详见示例 `templates/storyboard.video.example.json`。
+默认接入本地 ComfyUI，但分两种模式：`explainer`（默认）只给 `section` 章节页生成 b-roll，图文/图表/代码保留静态；`aroll` 模式让叙述段默认生成 I2V 连续主画面。用分镜根节点 `"mode": "aroll"` 或 CLI `--mode aroll` 切换；`--no-aroll` 只保留章节 b-roll，`--comfy off` 全部关闭，`--comfy on` 强制。ComfyUI 不可用时自动回退静态页；每段可用 `comfy_prompt` 定制画面，`keyword` 叠加顶部关键词。先用 `python3 .claude/skills/video-explainer/scripts/comfy_client.py --check` 确认连接。
 
 ## 典型流程
 

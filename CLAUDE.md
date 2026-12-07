@@ -92,7 +92,7 @@ video_editor/
 - TTS 统一语速配音，按配音时长重排画面，重建字幕/进度条并混音
 
 ### .claude/skills/video-explainer/scripts/generate.py
-- 读取分镜 JSON，调用 `tts.py` 配音、`render_pillow.py`/`render_animated.py`/`render_mpl.py` 渲染画面、`compose.py` 合成输出
+- 读取分镜 JSON，调用 `tts.py` 配音、`render_pillow.py`/`render_animated.py`/`render_mpl.py` 渲染画面、`compose.py` 合成输出；默认 explainer 模式用 ComfyUI 生成章节 b-roll，`aroll` 模式再让叙述段生成 I2V 主画面，失败回退静态页
 
 ### .claude/skills/video-explainer/scripts/storyboard.py
 - Markdown 脚本转分镜 JSON：标题/小节/要点/段落
@@ -107,7 +107,7 @@ video_editor/
 - ComfyUI API：`--check`、提交 API 工作流、轮询与下载产物
 
 ### .claude/skills/video-explainer/scripts/comfy.py
-- 调用 MiniMax H3 T2V 工作流生成片段，按 prompt/seed/时长缓存
+- 调用 MiniMax H3 T2V / I2V 工作流生成片段，支持首帧接龙，按 prompt/seed/时长/首帧缓存
 
 ## 技能调用
 

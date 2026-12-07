@@ -52,6 +52,10 @@ description: 从分镜 JSON 从头生成教程/知识讲解视频，本地或在
 | `--no-progress` | 不叠加顶部进度条 |
 | `--no-youtube` | 不生成 `youtube_description.md` 与 `thumbnail.png` |
 | `--youtube-title` / `--youtube-tags` | 覆盖 YouTube 标题 / 标签（逗号分隔） |
+| `--comfy` | ComfyUI 画面总开关：`auto`(默认，失败回退)/`on`(强制)/`off`(关闭) |
+| `--mode` | 项目模式：`explainer`(默认)/`aroll`；也可在分镜根节点写 `mode` |
+| `--aroll` / `--no-aroll` | 显式开启/关闭叙述段主画面，覆盖 `mode` |
+| `--aroll-duration` / `--aroll-megapixels` | 单段最长秒数（默认 10）/ 分辨率（默认 0.35MP） |
 | `--comfy-workflow` | ComfyUI API 工作流（默认 MiniMax H3 T2V） |
 | `--comfy-timeout` / `--no-comfy-cache` | 生成超时秒数 / 关闭片段缓存 |
 
@@ -152,7 +156,34 @@ python3 .claude/skills/video-explainer/scripts/storyboard.py \
 
 ## ComfyUI 文生视频（实验）
 
-已内置 MiniMax H3 T2V 的 API 工作流：`templates/minimax_h3_t2v_api.json`。分镜里用 `video` 类型即可在生成时调用本地 ComfyUI：
+已内置 MiniMax H3 T2V / I2V 的 API 工作流：`templates/minimax_h3_t2v_api.json`。分两种项目模式：
+
+```bash
+# 默认 explainer：章节 b-roll + 静态图文/图表
+python3 .claude/skills/video-explainer/scripts/generate.py --storyboard story.json --out final.mp4
+
+# aroll：叙述段默认生成 I2V 连续主画面
+python3 .claude/skills/video-explainer/scripts/generate.py --storyboard story.json --out final.mp4 --mode aroll
+```
+
+也可以在分镜根节点固定项目模式：
+
+```json
+{"mode": "aroll", "segments": [...]}
+```
+
+- `explainer`（默认）：`section` 章节页生成 b-roll 并叠加章节标题；图文/图表/代码保留静态版式。
+- `aroll`：`text` / `paragraph` / `bullets` / `compare` / `steps` / `quote` 默认生成 I2V 主画面，上一段末帧接下一段首帧；`title` / `agenda` / `chart` / `diagram` / `code` / `image` 仍保留静态。
+- 单段可写 `"aroll": true` 强制生成，或 `"aroll": false` 跳过。
+- `--comfy auto`（默认）：失败自动回退静态页；`--comfy on`：强制，失败即报错；`--comfy off`：全部关闭。
+- `--aroll` / `--no-aroll` 显式覆盖项目模式；`--mode` 优先级高于分镜根节点。
+- 每段可用 `comfy_prompt` 指定画面，`comfy_duration` / `comfy_megapixels` 调时长与分辨率；不写则用通用抽象科技背景 + 按旁白固定 seed。
+
+```json
+{"type": "section", "number": "01", "title": "真实教训", "subtitle": "四类事件，同一组缺口", "part": "PART 01 / 05", "comfy_prompt": "dark security operations center, slow push-in, no text, no logos"}
+```
+
+需要完全自定义时仍可显式写 `video`：
 
 ```json
 {"type": "video", "prompt": "sunlight through office window blinds, slow push-in, realistic, no text", "duration": 3, "seed": 42, "megapixels": 0.2}
@@ -161,7 +192,8 @@ python3 .claude/skills/video-explainer/scripts/storyboard.py \
 也支持直接引用已有片段：`{"type": "video", "path": "clips/broll.mp4"}`。
 
 - 生成片段会按旁白时长缩放/裁切/循环，**丢弃自带音频**，只保留画面；字幕与进度条仍由本技能叠加。
-- 默认不做文字叠加，`video` 适合 b-roll/片头/转场；讲解主体仍用图文、图表和字幕。
+- `video` / 自动章节页都可带 `number` / `title` / `subtitle` / `part`，渲染时叠加章节标题，并把该段计入 YouTube 章节。
+- `video` 可带 `keyword`，在顶部叠加 4–8 字关键词；支持 `\n` 换行。
 - 片段按 prompt+duration+seed+分辨率缓存到 `~/.cache/video_editor/comfy`，重复渲染不会重复生成。
 - 连接地址优先读 `COMFYUI_URL`，否则依次尝试 `127.0.0.1:8188` 与 WSL 网关；可用 `comfy_client.py --check` 自检。
 - 自定义工作流需在 ComfyUI 中用 **Export (API)** 导出，再通过 `--comfy-workflow` 指定。

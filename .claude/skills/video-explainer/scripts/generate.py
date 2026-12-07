@@ -8,6 +8,7 @@
 """
 
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -17,7 +18,7 @@ import tempfile
 import soundfile as sf
 
 from compose import build_srt, concat_audio, concat_videos, finalize, add_bgm
-from render_pillow import render_slide
+from render_pillow import render_slide, render_video_overlay, render_keyword_overlay
 import render_animated
 import comfy
 import youtube
@@ -46,6 +47,71 @@ def check_forbidden(text, where, terms):
     hits = [t for t in terms if t.lower() in low]
     if hits:
         raise SystemExit(f"[保密红线] {where} 命中禁止内容：{', '.join(hits)}")
+
+
+DEFAULT_COMFY_PROMPT = (
+    "cinematic corporate technology background, dark blue and charcoal, "
+    "abstract data and security architecture, slow camera move, realistic, "
+    "no text, no logos, no people"
+)
+
+
+AROLL_TYPES = {"text", "paragraph", "bullets", "compare", "steps", "quote"}
+
+
+def should_aroll(visual):
+    if visual.get("aroll") is False:
+        return False
+    if visual.get("aroll") is True:
+        return True
+    return visual.get("type", "bullets") in AROLL_TYPES
+
+
+def aroll_spec(visual, narration, duration, args):
+    seed = visual.get("seed")
+    if seed is None:
+        seed = int(hashlib.sha1(narration.encode("utf-8")).hexdigest()[:8], 16)
+    prompt = visual.get("comfy_prompt") or visual.get("prompt") or (
+        "cinematic abstract main shot, sculptural glass and volumetric light, "
+        "dark blue and charcoal palette, slow camera move, realistic, "
+        "no text, no logos, no people"
+    )
+    return {
+        "type": "video",
+        "prompt": prompt,
+        "duration": min(max(3.0, duration), args.aroll_duration),
+        "seed": seed,
+        "megapixels": float(visual.get("comfy_megapixels", args.aroll_megapixels)),
+        "aspect": visual.get("comfy_aspect", "16:9 (Widescreen)"),
+    }
+
+
+def extract_last_frame(clip, out):
+    subprocess.run([
+        "ffmpeg", "-y", "-v", "error", "-sseof", "-0.2", "-i", clip,
+        "-frames:v", "1", "-update", "1", out,
+    ], check=True)
+    return out
+
+
+def auto_section_spec(visual):
+    title = visual.get("title", "")
+    subtitle = visual.get("subtitle", "")
+    seed = visual.get("seed")
+    if seed is None:
+        seed = int(hashlib.sha1(f"{title}|{subtitle}".encode("utf-8")).hexdigest()[:8], 16)
+    spec = {
+        "type": "video",
+        "prompt": visual.get("comfy_prompt") or visual.get("prompt") or DEFAULT_COMFY_PROMPT,
+        "duration": float(visual.get("comfy_duration", 4.0)),
+        "seed": seed,
+        "megapixels": float(visual.get("comfy_megapixels", 0.35)),
+        "aspect": visual.get("comfy_aspect", "16:9 (Widescreen)"),
+    }
+    for key in ("number", "title", "subtitle", "part"):
+        if visual.get(key):
+            spec[key] = visual[key]
+    return spec
 
 
 
@@ -92,6 +158,16 @@ def main():
     parser.add_argument("--no-youtube", action="store_true", help="不生成 YouTube 描述与缩略图")
     parser.add_argument("--youtube-title", default=None)
     parser.add_argument("--youtube-tags", default=None, help="逗号分隔的标签")
+    parser.add_argument("--comfy", choices=["auto", "on", "off"], default="auto",
+                        help="ComfyUI 画面：auto 自动尝试/失败回退，on 强制，off 关闭")
+    parser.add_argument("--mode", choices=["explainer", "aroll"], default=None,
+                        help="项目模式：explainer(默认)/aroll；也可在分镜根节点写 mode")
+    parser.add_argument("--aroll", dest="aroll", action="store_true", default=None,
+                        help="显式开启叙述段 ComfyUI 主画面")
+    parser.add_argument("--no-aroll", dest="aroll", action="store_false",
+                        help="显式关闭叙述段主画面，回退静态版式")
+    parser.add_argument("--aroll-duration", type=float, default=10.0)
+    parser.add_argument("--aroll-megapixels", type=float, default=0.35)
     parser.add_argument("--comfy-workflow", default=None, help="ComfyUI API 工作流（默认 MiniMax H3 T2V）")
     parser.add_argument("--comfy-timeout", type=int, default=1800)
     parser.add_argument("--no-comfy-cache", action="store_true")
@@ -99,6 +175,10 @@ def main():
     args = parser.parse_args()
 
     data = json.load(open(args.storyboard, encoding="utf-8"))
+    mode = args.mode or data.get("mode") or "explainer"
+    if mode not in ("explainer", "aroll"):
+        sys.exit(f"未知 mode: {mode}")
+    aroll = args.aroll if args.aroll is not None else (mode == "aroll")
     terms = forbidden_terms()
     check_forbidden(json.dumps(data, ensure_ascii=False), "分镜", terms)
     segments_in = data.get("segments") or []
@@ -110,15 +190,19 @@ def main():
     fps = args.fps or int(data.get("fps", 30))
     theme = args.theme or data.get("theme", "dark")
     work = tempfile.mkdtemp(prefix="explainer_")
-    print(f"segments={len(segments_in)} {width}x{height}@{fps} theme={theme} work={work}")
+    print(f"segments={len(segments_in)} {width}x{height}@{fps} theme={theme} mode={mode} work={work}")
 
     segments = []
     sections = []
+    comfy_auto_disabled = False
+    aroll_last_frame = None
     start = 0.0
     for i, item in enumerate(segments_in, 1):
         narration = item.get("narration") or item.get("text") or ""
         visual = item.get("visual") or {"type": "bullets", "title": narration[:16], "items": [narration]}
-        if visual.get("type") == "section":
+        if visual.get("type") == "section" or (
+            visual.get("type") == "video" and visual.get("part")
+        ):
             sections.append((start, visual.get("title") or visual.get("number") or "章节"))
         audio = os.path.join(work, f"seg_{i:02d}.wav")
         used = synthesize(
@@ -142,38 +226,97 @@ def main():
 
         seg_video = os.path.join(work, f"seg_{i:02d}.mp4")
         built = False
+        video_spec = None
+        auto_comfy = False
         if visual.get("type") == "video":
-            clip = visual.get("path")
-            if not clip:
-                prompt = visual.get("prompt")
-                if not prompt:
-                    sys.exit("video 类型需要 path 或 prompt")
-                clip = comfy.generate_clip(
-                    prompt,
-                    duration=visual.get("duration", 3.0),
-                    seed=visual.get("seed"),
-                    megapixels=visual.get("megapixels", 0.3),
-                    aspect=visual.get("aspect", "16:9 (Widescreen)"),
-                    workflow_path=args.comfy_workflow,
-                    cache=not args.no_comfy_cache,
-                    timeout=args.comfy_timeout,
+            video_spec = visual
+        elif (
+            visual.get("type") == "section"
+            and args.comfy != "off"
+            and not comfy_auto_disabled
+        ):
+            video_spec = auto_section_spec(visual)
+            auto_comfy = True
+        elif (
+            aroll
+            and args.comfy != "off"
+            and not comfy_auto_disabled
+            and should_aroll(visual)
+        ):
+            video_spec = aroll_spec(visual, narration, total - args.tail, args)
+            if aroll_last_frame:
+                video_spec["first_frame"] = aroll_last_frame
+            auto_comfy = True
+        if video_spec is not None:
+            try:
+                clip = video_spec.get("path")
+                if not clip:
+                    prompt = video_spec.get("prompt")
+                    if not prompt:
+                        sys.exit("video 类型需要 path 或 prompt")
+                    clip = comfy.generate_clip(
+                        prompt,
+                        duration=video_spec.get("duration", 3.0),
+                        seed=video_spec.get("seed"),
+                        megapixels=video_spec.get("megapixels", 0.3),
+                        aspect=video_spec.get("aspect", "16:9 (Widescreen)"),
+                        workflow_path=args.comfy_workflow,
+                        cache=not args.no_comfy_cache,
+                        timeout=args.comfy_timeout,
+                        first_frame=video_spec.get("first_frame"),
+                    )
+                if aroll and should_aroll(visual):
+                    aroll_last_frame = extract_last_frame(
+                        clip, os.path.join(work, f"seg_{i:02d}_last.png")
+                    )
+            except (Exception, SystemExit) as exc:
+                if auto_comfy and args.comfy == "auto":
+                    comfy_auto_disabled = True
+                    print(f"[comfy] 自动 ComfyUI 画面不可用，回退静态页：{exc}")
+                else:
+                    raise
+            else:
+                video_parts = [
+                    f"scale={width}:{height}:force_original_aspect_ratio=increase",
+                    f"crop={width}:{height}",
+                    f"fps={fps}",
+                ]
+                post = []
+                if fade:
+                    post.append(f"fade=t=in:st=0:d={td:.3f}")
+                    post.append(f"fade=t=out:st={total - td:.3f}:d={td:.3f}")
+                post.append("format=yuv420p")
+                keyword = video_spec.get("keyword")
+                section_overlay = any(
+                    video_spec.get(k) for k in ("number", "title", "subtitle", "part")
                 )
-            video_parts = [
-                f"scale={width}:{height}:force_original_aspect_ratio=increase",
-                f"crop={width}:{height}",
-                f"fps={fps}",
-            ]
-            if fade:
-                video_parts.append(f"fade=t=in:st=0:d={td:.3f}")
-                video_parts.append(f"fade=t=out:st={total - td:.3f}:d={td:.3f}")
-            video_parts.append("format=yuv420p")
-            subprocess.run([
-                "ffmpeg", "-y", "-stream_loop", "-1", "-i", clip,
-                "-t", f"{total:.3f}", "-vf", ",".join(video_parts), "-an",
-                "-c:v", "libx264", "-crf", args.crf, "-preset", "veryfast",
-                "-pix_fmt", "yuv420p", "-r", str(fps), seg_video,
-            ], check=True)
-            built = True
+                has_overlay = bool(keyword or section_overlay)
+                if has_overlay:
+                    overlay_png = os.path.join(work, f"seg_{i:02d}_overlay.png")
+                    renderer = render_keyword_overlay if keyword else render_video_overlay
+                    renderer(video_spec, size=(width, height), theme_name=theme).save(overlay_png)
+                    fc = (
+                        f"[0:v]{','.join(video_parts)}[bg];"
+                        f"[1:v]format=rgba[ov];"
+                        f"[bg][ov]overlay=0:0[comp];"
+                        f"[comp]{','.join(post)}[v]"
+                    )
+                    subprocess.run([
+                        "ffmpeg", "-y", "-stream_loop", "-1", "-i", clip,
+                        "-loop", "1", "-framerate", str(fps), "-i", overlay_png,
+                        "-t", f"{total:.3f}", "-filter_complex", fc, "-map", "[v]", "-an",
+                        "-c:v", "libx264", "-crf", args.crf, "-preset", "veryfast",
+                        "-pix_fmt", "yuv420p", "-r", str(fps), seg_video,
+                    ], check=True)
+                else:
+                    post = ",".join(video_parts + post)
+                    subprocess.run([
+                        "ffmpeg", "-y", "-stream_loop", "-1", "-i", clip,
+                        "-t", f"{total:.3f}", "-vf", post, "-an",
+                        "-c:v", "libx264", "-crf", args.crf, "-preset", "veryfast",
+                        "-pix_fmt", "yuv420p", "-r", str(fps), seg_video,
+                    ], check=True)
+                built = True
 
         if not built:
             animated = visual.get("animate") and render_animated.render_segment(

@@ -426,6 +426,69 @@ def render_section(spec, size, theme, index, total):
     return img
 
 
+def render_keyword_overlay(spec, size, theme_name="dark", index=1, total=1):
+    theme = THEMES.get(theme_name, THEMES["dark"])
+    w, h = size
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    text = str(spec.get("keyword", "")).strip()
+    if not text:
+        return img
+    lines = text.split("\n")
+    size_px = int(spec.get("keyword_size", 64))
+    font = load_font(FONT_BOLD, size_px)
+    line_h = size_px + 14
+    widths = [font.getlength(line) for line in lines]
+    pad_x, pad_y = 38, 18
+    box_w = int(max(widths)) + pad_x * 2
+    box_h = line_h * len(lines) + pad_y * 2
+    x = (w - box_w) // 2
+    y = int(spec.get("keyword_y", 64))
+    accent = tuple(theme["accent"]) + (255,)
+    draw.rounded_rectangle(
+        [x, y, x + box_w, y + box_h], radius=18,
+        fill=(16, 20, 28, 218), outline=accent, width=3,
+    )
+    cy = y + pad_y
+    for line in lines:
+        draw.text((w // 2, cy), line, font=font, fill=(255, 255, 255, 255), anchor="ma")
+        cy += line_h
+    return img
+
+
+def render_video_overlay(spec, size, theme_name="dark", index=1, total=1):
+    theme = THEMES.get(theme_name, THEMES["dark"])
+    w, h = size
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    scrim = Image.new("RGBA", (w, h), (0, 0, 0, 165))
+    img = Image.alpha_composite(img, scrim)
+    draw = ImageDraw.Draw(img)
+
+    fg = tuple(theme["fg"]) + (255,)
+    muted = tuple(theme["muted"]) + (255,)
+    accent = tuple(theme["accent"]) + (255,)
+
+    draw.rectangle([0, 0, 16, h], fill=accent)
+    number = spec.get("number", "")
+    title = spec.get("title", "")
+    subtitle = spec.get("subtitle", "")
+    part = spec.get("part", "")
+
+    if number:
+        draw.text((120, h // 2 - 230), number, font=load_font(FONT_BOLD, 200), fill=accent)
+    lines = wrap_text(title, load_font(FONT_BOLD, 76), w - 320)
+    y = h // 2 + 10
+    title_font = load_font(FONT_BOLD, 76)
+    for line in lines:
+        draw.text((128, y), line, font=title_font, fill=fg)
+        y += 96
+    if subtitle:
+        draw.text((132, y + 14), subtitle, font=load_font(FONT_REGULAR, 38), fill=muted)
+    if part:
+        draw.text((w - 120, 90), part, font=load_font(FONT_REGULAR, 32), fill=muted, anchor="ra")
+    return img
+
+
 def _mix(c1, c2, t):
     return tuple(int(c1[i] * (1 - t) + c2[i] * t) for i in range(3))
 

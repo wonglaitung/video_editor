@@ -15,6 +15,7 @@ python3 .claude/skills/video-explainer/scripts/generate.py \
   --out "$OUT" \
   --tts command \
   --tts-command "ffmpeg -y -v error -f lavfi -i anullsrc=r=44100:cl=stereo -t 0.6 {out}" \
+  --comfy off \
   >"$LOG" 2>&1 || { echo "generate failed:"; tail -30 "$LOG"; exit 1; }
 
 python3 - "$WORKDIR" "$OUT" "$SRT" <<'PY'

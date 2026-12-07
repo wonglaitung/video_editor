@@ -32,6 +32,39 @@ def _post(url, payload, timeout=30):
         return json.loads(r.read().decode("utf-8"))
 
 
+def upload_image(base, path, subfolder="video_editor"):
+    boundary = "----comfy" + uuid.uuid4().hex
+    filename = os.path.basename(path)
+    with open(path, "rb") as f:
+        data = f.read()
+
+    def field(name, value):
+        return (
+            f'--{boundary}\r\n'
+            f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
+            f'{value}\r\n'
+        ).encode("utf-8")
+
+    body = b"".join([
+        field("type", "input"),
+        field("subfolder", subfolder),
+        (
+            f'--{boundary}\r\n'
+            f'Content-Disposition: form-data; name="image"; filename="{filename}"\r\n'
+            f'Content-Type: image/png\r\n\r\n'
+        ).encode("utf-8"),
+        data,
+        f"\r\n--{boundary}--\r\n".encode("utf-8"),
+    ])
+    req = urllib.request.Request(
+        base + "/upload/image",
+        data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+    )
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
 def candidates():
     env = os.environ.get("COMFYUI_URL")
     urls = [env] if env else []
@@ -93,8 +126,8 @@ def apply_overrides(workflow, overrides):
     return workflow
 
 
-def submit(workflow):
-    base = resolve_base()
+def submit(workflow, base=None):
+    base = base or resolve_base()
     payload = {"prompt": workflow, "client_id": uuid.uuid4().hex}
     result = _post(base + "/prompt", payload, timeout=60)
     if "prompt_id" not in result:
