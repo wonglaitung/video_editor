@@ -52,6 +52,8 @@ description: 从分镜 JSON 从头生成教程/知识讲解视频，本地或在
 | `--no-progress` | 不叠加顶部进度条 |
 | `--no-youtube` | 不生成 `youtube_description.md` 与 `thumbnail.png` |
 | `--youtube-title` / `--youtube-tags` | 覆盖 YouTube 标题 / 标签（逗号分隔） |
+| `--comfy-workflow` | ComfyUI API 工作流（默认 MiniMax H3 T2V） |
+| `--comfy-timeout` / `--no-comfy-cache` | 生成超时秒数 / 关闭片段缓存 |
 
 ## 从脚本生成分镜
 
@@ -89,7 +91,7 @@ python3 .claude/skills/video-explainer/scripts/storyboard.py \
 }
 ```
 
-支持的 `visual.type`：`title` / `agenda`（目录）/ `section`（章节分隔）/ `text` / `bullets` / `compare` / `steps` / `quote` / `image_grid` / `image` / `chart`（bar/line）/ `code` / `diagram`。
+支持的 `visual.type`：`title` / `agenda`（目录）/ `section`（章节分隔）/ `text` / `bullets` / `compare` / `steps` / `quote` / `image_grid` / `image` / `chart`（bar/line）/ `code` / `diagram` / `video`。
 
 `diagram` 用于原生重绘示意图，`layout` 支持：
 
@@ -148,6 +150,22 @@ python3 .claude/skills/video-explainer/scripts/storyboard.py \
 
 不需要素材时加 `--no-youtube`。
 
+## ComfyUI 文生视频（实验）
+
+已内置 MiniMax H3 T2V 的 API 工作流：`templates/minimax_h3_t2v_api.json`。分镜里用 `video` 类型即可在生成时调用本地 ComfyUI：
+
+```json
+{"type": "video", "prompt": "sunlight through office window blinds, slow push-in, realistic, no text", "duration": 3, "seed": 42, "megapixels": 0.2}
+```
+
+也支持直接引用已有片段：`{"type": "video", "path": "clips/broll.mp4"}`。
+
+- 生成片段会按旁白时长缩放/裁切/循环，**丢弃自带音频**，只保留画面；字幕与进度条仍由本技能叠加。
+- 默认不做文字叠加，`video` 适合 b-roll/片头/转场；讲解主体仍用图文、图表和字幕。
+- 片段按 prompt+duration+seed+分辨率缓存到 `~/.cache/video_editor/comfy`，重复渲染不会重复生成。
+- 连接地址优先读 `COMFYUI_URL`，否则依次尝试 `127.0.0.1:8188` 与 WSL 网关；可用 `comfy_client.py --check` 自检。
+- 自定义工作流需在 ComfyUI 中用 **Export (API)** 导出，再通过 `--comfy-workflow` 指定。
+
 ## 输出
 
 - `<out>.mp4`：成片（含字幕与进度条）
@@ -161,6 +179,7 @@ python3 .claude/skills/video-explainer/scripts/storyboard.py \
 - `matplotlib`（`chart` 的 `engine: matplotlib`）
 - TTS 其一：`edge-tts`（联网）、`piper`（CPU）、或 CosyVoice2（GPU）
 - 中文字体（如 `Noto Sans CJK SC`）
+- 可选：本地 ComfyUI + MiniMax H3 模型（`video` 类型）
 
 安装：
 

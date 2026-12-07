@@ -1,0 +1,27 @@
+{
+  "resolution": [1920, 1080],
+  "fps": 30,
+  "theme": "dark",
+  "voice": "zh-CN-XiaoxiaoNeural",
+  "segments": [
+    {
+      "narration": "先看一段由文字生成的画面。",
+      "visual": {
+        "type": "video",
+        "prompt": "sunlight through office window blinds, slow push-in, realistic, no text, no logos",
+        "duration": 3,
+        "seed": 42,
+        "megapixels": 0.2
+      }
+    },
+    {
+      "narration": "生成片段只做 b-roll，讲解主体仍然用图表和字幕。",
+      "visual": {
+        "type": "bullets",
+        "title": "生成片段怎么用",
+        "items": ["片头 / 转场", "背景 b-roll", "讲解仍用图表"],
+        "animate": true
+      }
+    }
+  ]
+}

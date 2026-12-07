@@ -19,6 +19,7 @@ import soundfile as sf
 from compose import build_srt, concat_audio, concat_videos, finalize, add_bgm
 from render_pillow import render_slide
 import render_animated
+import comfy
 import youtube
 from tts import synthesize
 
@@ -91,6 +92,9 @@ def main():
     parser.add_argument("--no-youtube", action="store_true", help="不生成 YouTube 描述与缩略图")
     parser.add_argument("--youtube-title", default=None)
     parser.add_argument("--youtube-tags", default=None, help="逗号分隔的标签")
+    parser.add_argument("--comfy-workflow", default=None, help="ComfyUI API 工作流（默认 MiniMax H3 T2V）")
+    parser.add_argument("--comfy-timeout", type=int, default=1800)
+    parser.add_argument("--no-comfy-cache", action="store_true")
     parser.add_argument("--keep-work", action="store_true")
     args = parser.parse_args()
 
@@ -137,31 +141,66 @@ def main():
         vf = ",".join(vf_parts)
 
         seg_video = os.path.join(work, f"seg_{i:02d}.mp4")
-        animated = visual.get("animate") and render_animated.render_segment(
-            visual, (width, height), theme, total, fps,
-            os.path.join(work, f"seg_{i:02d}_raw.mp4"),
-            crf=args.crf, preset="veryfast", index=i, total=len(segments_in),
-        )
-        if animated:
+        built = False
+        if visual.get("type") == "video":
+            clip = visual.get("path")
+            if not clip:
+                prompt = visual.get("prompt")
+                if not prompt:
+                    sys.exit("video 类型需要 path 或 prompt")
+                clip = comfy.generate_clip(
+                    prompt,
+                    duration=visual.get("duration", 3.0),
+                    seed=visual.get("seed"),
+                    megapixels=visual.get("megapixels", 0.3),
+                    aspect=visual.get("aspect", "16:9 (Widescreen)"),
+                    workflow_path=args.comfy_workflow,
+                    cache=not args.no_comfy_cache,
+                    timeout=args.comfy_timeout,
+                )
+            video_parts = [
+                f"scale={width}:{height}:force_original_aspect_ratio=increase",
+                f"crop={width}:{height}",
+                f"fps={fps}",
+            ]
+            if fade:
+                video_parts.append(f"fade=t=in:st=0:d={td:.3f}")
+                video_parts.append(f"fade=t=out:st={total - td:.3f}:d={td:.3f}")
+            video_parts.append("format=yuv420p")
             subprocess.run([
-                "ffmpeg", "-y", "-i", os.path.join(work, f"seg_{i:02d}_raw.mp4"),
-                "-t", f"{total:.3f}", "-vf", vf, "-an",
+                "ffmpeg", "-y", "-stream_loop", "-1", "-i", clip,
+                "-t", f"{total:.3f}", "-vf", ",".join(video_parts), "-an",
                 "-c:v", "libx264", "-crf", args.crf, "-preset", "veryfast",
                 "-pix_fmt", "yuv420p", "-r", str(fps), seg_video,
             ], check=True)
-        else:
-            png = os.path.join(work, f"seg_{i:02d}.png")
-            if visual.get("type") == "chart" and visual.get("engine") == "matplotlib":
-                import render_mpl
-                render_mpl.render_png(visual, size=(width, height), theme_name=theme, out=png)
+            built = True
+
+        if not built:
+            animated = visual.get("animate") and render_animated.render_segment(
+                visual, (width, height), theme, total, fps,
+                os.path.join(work, f"seg_{i:02d}_raw.mp4"),
+                crf=args.crf, preset="veryfast", index=i, total=len(segments_in),
+            )
+            if animated:
+                subprocess.run([
+                    "ffmpeg", "-y", "-i", os.path.join(work, f"seg_{i:02d}_raw.mp4"),
+                    "-t", f"{total:.3f}", "-vf", vf, "-an",
+                    "-c:v", "libx264", "-crf", args.crf, "-preset", "veryfast",
+                    "-pix_fmt", "yuv420p", "-r", str(fps), seg_video,
+                ], check=True)
             else:
-                render_slide(visual, size=(width, height), theme_name=theme, index=i, total=len(segments_in)).save(png)
-            subprocess.run([
-                "ffmpeg", "-y", "-loop", "1", "-framerate", str(fps), "-i", png,
-                "-t", f"{total:.3f}", "-vf", vf, "-an",
-                "-c:v", "libx264", "-crf", args.crf, "-preset", "veryfast",
-                "-pix_fmt", "yuv420p", "-r", str(fps), seg_video,
-            ], check=True)
+                png = os.path.join(work, f"seg_{i:02d}.png")
+                if visual.get("type") == "chart" and visual.get("engine") == "matplotlib":
+                    import render_mpl
+                    render_mpl.render_png(visual, size=(width, height), theme_name=theme, out=png)
+                else:
+                    render_slide(visual, size=(width, height), theme_name=theme, index=i, total=len(segments_in)).save(png)
+                subprocess.run([
+                    "ffmpeg", "-y", "-loop", "1", "-framerate", str(fps), "-i", png,
+                    "-t", f"{total:.3f}", "-vf", vf, "-an",
+                    "-c:v", "libx264", "-crf", args.crf, "-preset", "veryfast",
+                    "-pix_fmt", "yuv420p", "-r", str(fps), seg_video,
+                ], check=True)
 
         segments.append({
             "audio": audio, "audio_dur": audio_dur, "total": total,

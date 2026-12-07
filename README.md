@@ -69,7 +69,11 @@ video_editor/
         ├── scripts/render_mpl.py
         ├── scripts/compose.py
         ├── scripts/youtube.py
+        ├── scripts/comfy_client.py
+        ├── scripts/comfy.py
         ├── templates/storyboard.example.json
+        ├── templates/storyboard.video.example.json
+        ├── templates/minimax_h3_t2v_api.json
         └── templates/script.example.md
 ```
 
@@ -176,6 +180,8 @@ python3 .claude/skills/video-explainer/scripts/generate.py --storyboard 分镜.j
 分镜 JSON 的每段包含 `narration`（旁白）和 `visual`（`title`/`agenda`/`section`/`text`/`bullets`/`compare`/`steps`/`quote`/`image_grid`/`image`/`chart`/`code`/`diagram`）。`diagram` 原生重绘示意图（`cards`/`matrix`/`layers`/`flow`/`tracks`）；`chart` 可加 `"engine": "matplotlib"` 用 matplotlib 绘制。脚本按旁白时长渲染画面，自动完成配音、字幕、进度条与合成。`bullets`/`chart` 加 `"animate": true` 可启用逐条出现/图表生长；`--transition fade|none` 控制段落淡入淡出；`--bgm` 加背景乐并自动循环/淡入淡出/按旁白闪避。TTS 用 `--tts auto|cosyvoice2|piper|edge` 切换。
 
 每次出片还会在输出目录自动生成 `youtube_description.md` 和 `thumbnail.png`；章节取自分镜里的 `section` 段，缩略图自动选用第一张示意图。可在分镜根节点加 `youtube` 对象覆盖标题、简介、标签与说明；不需要时加 `--no-youtube`。
+
+可选接入本地 ComfyUI 做文生视频 b-roll：分镜里写 `{"type":"video","prompt":"...","duration":3}`，技能会调用内置的 MiniMax H3 API 工作流，生成后按旁白时长裁切并丢弃自带音频。先用 `python3 .claude/skills/video-explainer/scripts/comfy_client.py --check` 确认连接。详见示例 `templates/storyboard.video.example.json`。
 
 ## 典型流程
 

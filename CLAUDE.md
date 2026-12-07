@@ -59,7 +59,11 @@ video_editor/
         ├── scripts/render_mpl.py       # matplotlib 图表
         ├── scripts/compose.py          # 合成
         ├── scripts/youtube.py          # YouTube 描述/缩略图
+        ├── scripts/comfy_client.py     # ComfyUI API 客户端
+        ├── scripts/comfy.py            # MiniMax H3 文生视频
         ├── templates/storyboard.example.json
+        ├── templates/storyboard.video.example.json
+        ├── templates/minimax_h3_t2v_api.json
         └── templates/script.example.md
 ```
 
@@ -98,6 +102,12 @@ video_editor/
 
 ### .claude/skills/video-explainer/scripts/youtube.py
 - 自动生成 `youtube_description.md`（含章节）与 1280×720 `thumbnail.png`
+
+### .claude/skills/video-explainer/scripts/comfy_client.py
+- ComfyUI API：`--check`、提交 API 工作流、轮询与下载产物
+
+### .claude/skills/video-explainer/scripts/comfy.py
+- 调用 MiniMax H3 T2V 工作流生成片段，按 prompt/seed/时长缓存
 
 ## 技能调用
 
