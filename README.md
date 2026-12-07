@@ -2,6 +2,8 @@
 
 基于 MoviePy 与 ffmpeg 的视频处理工具，提供剪辑、压缩、转 GIF、字幕生成/烧录、变速、顶部进度条、TTS 配音等能力。功能以 **Claude Code 技能**（`.claude/skills/`）和命令行脚本两种方式提供。
 
+> 想从零开始做第一条视频？看 [小白操作手册](docs/manual/README.md)。
+
 ## 环境依赖
 
 必需：
