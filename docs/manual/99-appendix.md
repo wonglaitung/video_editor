@@ -24,7 +24,7 @@ python3 .claude/skills/video-explainer/scripts/comfy_client.py --check
 bash tests/smoke.sh
 ```
 
-### 生成视频
+### 生成
 
 ```bash
 mkdir -p output
@@ -62,9 +62,6 @@ python3 .claude/skills/video-subtitle/scripts/subtitle_tools.py \
 ```bash
 python3 .claude/skills/video-subtitle/scripts/progress_bar.py \
   input.mp4 output.mp4
-
-python3 .claude/skills/video-subtitle/scripts/progress_bar.py \
-  input.mp4 output.mp4 --color FF7A45 --height 6
 ```
 
 ### 静音测试
@@ -77,16 +74,10 @@ python3 .claude/skills/video-explainer/scripts/generate.py \
   --comfy off
 ```
 
-### 压缩
+### 压缩/剪辑
 
 ```bash
 python3 .claude/skills/video-compress/scripts/video_compressor.py input.mp4 -s 50m
-python3 .claude/skills/video-compress/scripts/video_compressor.py input.mp4 -b 500k
-```
-
-### 剪辑
-
-```bash
 python3 .claude/skills/video-clip/scripts/video_clipper.py input.mp4 \
   -c 0:10-0:30 -c 1:00-1:30 -o output.mp4
 ```
@@ -99,22 +90,22 @@ python3 .claude/skills/video-clip/scripts/video_clipper.py input.mp4 \
 | `--out` | 输出 MP4 |
 | `--tts` | `auto` / `edge` / `piper` / `cosyvoice2` / `command` |
 | `--voice` | 音色 |
-| `--tts-rate` | 语速，如 `+10%` / `-5%` |
+| `--tts-rate` | 语速 |
 | `--theme` | `dark` / `light` / `ui` / `viz` |
 | `--resolution` | 如 `1920x1080` |
 | `--fps` | 帧率 |
 | `--transition` | `fade` / `none` |
 | `--bgm` | 背景音乐 |
-| `--no-progress` | 关闭顶部进度条 |
-| `--no-youtube` | 不生成 YouTube 素材 |
+| `--no-progress` | 关闭进度条 |
+| `--no-youtube` | 不生成发布素材 |
 | `--comfy` | `auto` / `on` / `off` |
 | `--mode` | `explainer` / `aroll` |
-| `--no-aroll` | 关闭叙述段主画面 |
-| `--aroll-duration` | 单段最长秒数 |
+| `--no-aroll` | 关闭 a-roll |
+| `--aroll-duration` | a-roll 单段最长秒数 |
 | `--aroll-megapixels` | a-roll 分辨率 |
-| `--comfy-workflow` | 自定义 ComfyUI 工作流 |
-| `--comfy-timeout` | ComfyUI 超时 |
-| `--no-comfy-cache` | 关闭 ComfyUI 缓存 |
+| `--comfy-workflow` | 自定义工作流 |
+| `--comfy-timeout` | 超时 |
+| `--no-comfy-cache` | 关闭缓存 |
 
 ## C. 分镜字段
 
@@ -229,9 +220,9 @@ doc / folder / browser / check / chart / lock / bot / node / spark
 pink / blue / green / orange / purple / yellow
 ```
 
-## E. Prompt 模板库
+## E. Prompt 模板
 
-### 写实章节 b-roll
+### 写实 b-roll
 
 ```text
 dark security operations center, rows of monitors with blurred data,
@@ -257,21 +248,13 @@ modern office, warm light, cel shading, clean line art,
 no text, no logos
 ```
 
-### 抽象科技背景
-
-```text
-abstract glass architecture, dark blue and charcoal,
-volumetric light, slow camera move,
-cinematic, realistic, no text, no logos
-```
-
 ### 通用禁止项
 
 ```text
 no text, no logos, no watermark
 ```
 
-## F. 发布前检查清单
+## F. 发布检查清单
 
 ### 内容
 
@@ -287,7 +270,7 @@ no text, no logos, no watermark
 - [ ] 字幕不挡内容
 - [ ] 风格统一
 - [ ] 封面手机可读
-- [ ] hero 与 b-roll 风格一致
+- [ ] hero 和 b-roll 一致
 
 ### 声音
 
@@ -302,7 +285,7 @@ no text, no logos, no watermark
 - [ ] 无内部指标
 - [ ] 机构名/部门名已泛化
 - [ ] 版权确认
-- [ ] AI 生成内容已标注（如需要）
+- [ ] AI 内容已标注（如需要）
 
 ### 上传
 
@@ -317,31 +300,31 @@ no text, no logos, no watermark
 
 | 术语 | 解释 |
 |---|---|
-| 分镜 | 一段旁白 + 一段画面的组合 |
+| 分镜 | 一段旁白 + 一段画面 |
 | 旁白 | 视频里读出来的文字 |
 | TTS | 文字转语音 |
 | SRT | 字幕文件格式 |
 | CPS | 每秒阅读字数 |
-| b-roll | 辅助画面/转场画面 |
-| hero | 片头主视觉/封面图 |
+| b-roll | 辅助画面/转场 |
+| hero | 片头主视觉/封面 |
 | a-roll | 叙述主画面 |
-| seed | 生成随机种子 |
+| seed | 随机种子 |
 | megapixels | 生成分辨率规模 |
-| UI motion | 卡片/便签/节点风格的 2D 动效 |
+| UI motion | 卡片/便签/节点风格动效 |
 | yuv420p | 常用视频像素格式 |
 
-## H. 常见错误索引
+## H. 错误索引
 
 | 错误 | 章节 |
 |---|---|
-| JSON 解析失败 | 第 3、10 章 |
-| TTS 没声音 | 第 6、10 章 |
-| 字体方块 | 第 2、10 章 |
-| ComfyUI 连不上 | 第 7、10 章 |
-| 显存不足 | 第 7、10 章 |
-| 字幕不同步 | 第 6、10 章 |
+| JSON 解析失败 | 第 1、9 章 |
+| TTS 没声音 | 第 5、9 章 |
+| 字体方块 | 第 2、9 章 |
+| ComfyUI 连不上 | 第 7、9 章 |
+| 显存不足 | 第 7、9 章 |
+| 字幕不同步 | 第 5、9 章 |
 | 封面被裁 | 第 8 章 |
-| 没有章节 | 第 4、8 章 |
+| 没有章节 | 第 3、8 章 |
 
 ## I. 下一步
 
