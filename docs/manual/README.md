@@ -23,7 +23,7 @@
 
 ![快速通道演示](assets/clips/quickstart-demo.gif)
 
-[查看完整 MP4](assets/clips/quickstart-demo.mp4)
+[去我的 YouTube 频道看完整视频](https://youtube.com/@marcowong8675?si=uik93eFnwPAZTVEy)
 
 UI motion 风格的知识讲解画面：
 

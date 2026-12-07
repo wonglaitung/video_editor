@@ -30,7 +30,7 @@
 ![第一条视频引用页](assets/images/quickstart-quote.png)
 *结尾页：用一句话收束。*
 
-[查看完整演示 MP4](assets/clips/quickstart-demo.mp4)
+[去我的 YouTube 频道看完整视频](https://youtube.com/@marcowong8675?si=uik93eFnwPAZTVEy)
 
 ## 1.2 对话版：按顺序说这四段话
 
