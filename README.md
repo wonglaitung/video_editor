@@ -90,7 +90,7 @@ video_editor/
 | `/video-to-gif` | 视频转 GIF，控制体积 | `/video-to-gif in.mp4 -w 480 -r 10` |
 | `/video-subtitle` | 语音识别生成字幕、优化、烧录、变速重定时、进度条 | `/video-subtitle in.mp4` |
 | `/video-dub` | TTS 统一语速配音并按配音重排画面 | `/video-dub --video in.mp4 --srt in.srt --output out.mp4` |
-| `/video-explainer` | 从分镜 JSON 生成教程/UI 动效视频，支持 ComfyUI 章节 b-roll 与 hero 封面 | `/video-explainer --storyboard story.json --out out.mp4` |
+| `/video-explainer` | 从分镜 JSON 生成教程/UI 动效视频，支持 22 种画面版式（含时间轴、KPI、漏斗、金字塔、表格、思维导图、四象限）、ComfyUI 章节 b-roll 与 hero 封面 | `/video-explainer --storyboard story.json --out out.mp4` |
 
 ## 命令行用法
 

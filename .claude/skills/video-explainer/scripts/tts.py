@@ -109,7 +109,6 @@ def synth_cosyvoice2(text, out, model=None, speaker=None):
     if not model:
         raise RuntimeError("CosyVoice2 需要 --tts-model 指定模型目录")
     try:
-        import numpy as np
         import soundfile as sf
         import torch
     except Exception as exc:

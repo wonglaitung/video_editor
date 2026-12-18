@@ -2,7 +2,7 @@
 """
 Pillow 幻灯片渲染器：把分镜段落渲染成 1920x1080 图片
 
-支持类型: title / bullets / image / chart / code
+支持类型: title / bullets / compare / steps / chart / code / diagram / timeline / kpi / funnel / pyramid / table / mindmap / matrix 等
 """
 
 import glob
@@ -569,7 +569,8 @@ def _diagram_layers(draw, layers, w, top, bottom, theme):
         tag = layer.get("tag", "")
         if tag:
             draw.text((150, y + cellh // 2), tag, font=tag_font, fill=theme["accent"], anchor="lm")
-            tx = 260
+            tag_box = draw.textbbox((0, 0), tag, font=tag_font)
+            tx = 150 + (tag_box[2] - tag_box[0]) + 30
         else:
             tx = 150
         draw.text((tx, y + cellh // 2), layer.get("label", ""), font=label_font, fill=theme["fg"], anchor="lm")
@@ -652,6 +653,328 @@ def render_diagram(spec, size, theme, index, total):
     return img
 
 
+def _visual_title(draw, title, theme):
+    draw.rectangle([120, 110, 132, 190], fill=theme["accent"])
+    draw.text((160, 110), title, font=load_font(FONT_BOLD, 56), fill=theme["fg"])
+
+
+def _item_label(item, index):
+    if isinstance(item, dict):
+        return str(item.get("title") or item.get("label") or item.get("name")
+                   or item.get("date") or item.get("time") or f"{index + 1}")
+    return str(item)
+
+
+def _info_bounds(size, top=250, bottom_pad=190):
+    h = size[1]
+    top = min(top, int(h * 0.34))
+    bottom_pad = min(bottom_pad, int(h * 0.22))
+    return top, max(top + 80, h - bottom_pad)
+
+
+def render_timeline(spec, size, theme, index, total):
+    img, draw = canvas(size, theme)
+    w, h = size
+    _visual_title(draw, spec.get("title", "时间线"), theme)
+    events = spec.get("events") or spec.get("items") or []
+    footer_font = draw_footer_font()
+    if not events:
+        draw_footer(draw, index, total, theme, size, footer_font)
+        return img
+    date_font = load_font(FONT_BOLD, 30)
+    title_font = load_font(FONT_BOLD, 34)
+    desc_font = load_font(FONT_REGULAR, 26)
+    vertical = spec.get("orientation") == "vertical" or len(events) > 6
+    if vertical:
+        x_line = 260
+        y0, y1 = _info_bounds(size, 260, 200)
+        draw.line([x_line, y0, x_line, y1], fill=theme["muted"], width=4)
+        step = (y1 - y0) / len(events)
+        for i, event in enumerate(events):
+            y = y0 + step * (i + 0.5)
+            draw.ellipse([x_line - 12, y - 12, x_line + 12, y + 12], fill=theme["accent"])
+            date = (event.get("date") or event.get("time") or f"{i + 1}"
+                    if isinstance(event, dict) else f"{i + 1}")
+            draw.text((x_line - 40, y), str(date), font=date_font,
+                      fill=theme["accent"], anchor="rm")
+            name = _item_label(event, i)
+            desc = str(event.get("desc", "")) if isinstance(event, dict) else ""
+            label = f"{name} · {desc}" if desc else name
+            for j, line in enumerate(wrap_text(label, title_font,
+                                               w - x_line - 220)[:2]):
+                draw.text((x_line + 40, y - 22 + j * 38), line,
+                          font=title_font, fill=theme["fg"])
+    else:
+        x0, x1 = 180, w - 180
+        y_line = int(h * 0.65)
+        draw.line([x0, y_line, x1, y_line], fill=theme["muted"], width=4)
+        slot = (x1 - x0) / len(events)
+        for i, event in enumerate(events):
+            x = x0 + slot * (i + 0.5)
+            draw.ellipse([x - 14, y_line - 14, x + 14, y_line + 14], fill=theme["accent"])
+            date = (event.get("date") or event.get("time") or f"{i + 1}"
+                    if isinstance(event, dict) else f"{i + 1}")
+            name = _item_label(event, i)
+            above = i % 2 == 0
+            label_y = y_line - int(h * 0.21) if above else y_line + int(h * 0.12)
+            desc_y = label_y + 46
+            draw.line([x, y_line - 16 if above else y_line + 16, x,
+                       label_y + 22 if above else label_y - 8],
+                      fill=theme["accent"], width=2)
+            draw.text((x, label_y), f"{date} · {name}", font=title_font,
+                      fill=theme["fg"], anchor="mm" if above else "ma")
+            desc = event.get("desc", "") if isinstance(event, dict) else ""
+            if desc:
+                y = desc_y
+                for line in wrap_text(str(desc), desc_font, slot - 40)[:2]:
+                    draw.text((x, y), line, font=desc_font, fill=theme["muted"], anchor="ma")
+                    y += 36
+    draw_footer(draw, index, total, theme, size, footer_font)
+    return img
+
+
+def render_kpi(spec, size, theme, index, total):
+    img, draw = canvas(size, theme)
+    w, h = size
+    _visual_title(draw, spec.get("title", "关键数字"), theme)
+    cards = spec.get("cards") or spec.get("items") or []
+    if not cards:
+        draw_footer(draw, index, total, theme, size, draw_footer_font())
+        return img
+    cols = min(4, len(cards))
+    rows = -(-len(cards) // cols)
+    gap = 30
+    top, bottom = _info_bounds(size, 240, 190)
+    cellw = (w - 240 - gap * (cols - 1)) // cols
+    cellh = (bottom - top - gap * (rows - 1)) // rows
+    value_font = load_font(FONT_BOLD, 76)
+    label_font = load_font(FONT_BOLD, 32)
+    desc_font = load_font(FONT_REGULAR, 26)
+    for i, card in enumerate(cards):
+        r, c = divmod(i, cols)
+        x = 120 + c * (cellw + gap)
+        y = top + r * (cellh + gap)
+        draw.rounded_rectangle([x, y, x + cellw, y + cellh], radius=18, fill=theme["card"])
+        draw.rectangle([x + 30, y + 32, x + 92, y + 38], fill=theme["accent"])
+        if isinstance(card, dict):
+            value = str(card.get("value", ""))
+            label = str(card.get("label", ""))
+            desc = str(card.get("desc", ""))
+        else:
+            value, label, desc = "", str(card), ""
+        ty = y + 68
+        if value:
+            draw.text((x + 30, ty), value, font=value_font, fill=theme["accent"])
+            ty += 96
+        for line in wrap_text(label, label_font, cellw - 60)[:2]:
+            draw.text((x + 30, ty), line, font=label_font, fill=theme["fg"])
+            ty += 44
+        if desc:
+            draw_lines(draw, wrap_text(desc, desc_font, cellw - 60),
+                       desc_font, theme["muted"], x + 30,
+                       min(ty + 14, y + cellh - 76), 36)
+    draw_footer(draw, index, total, theme, size, draw_footer_font())
+    return img
+
+
+def _draw_stacked_layers(draw, size, theme, title, items, first_w, last_w):
+    w, h = size
+    draw.rectangle([120, 110, 132, 190], fill=theme["accent"])
+    draw.text((160, 110), title, font=load_font(FONT_BOLD, 56), fill=theme["fg"])
+    n = len(items)
+    if not n:
+        return
+    label_font = load_font(FONT_BOLD, 36)
+    num_font = load_font(FONT_BOLD, 26)
+    top, bottom = _info_bounds(size, 250, 190)
+    layer_h = (bottom - top) / n
+    for i, item in enumerate(items):
+        t = i / max(1, n - 1)
+        cur_w = first_w + (last_w - first_w) * t
+        next_w = first_w + (last_w - first_w) * ((i + 1) / max(1, n - 1))
+        y0, y1 = top + i * layer_h, top + (i + 1) * layer_h
+        cx = w / 2
+        fill = _mix(theme["card"], theme["accent"], 0.12 + 0.38 * t)
+        draw.polygon([(cx - cur_w / 2, y0), (cx + cur_w / 2, y0),
+                      (cx + next_w / 2, y1), (cx - next_w / 2, y1)], fill=fill)
+        desc = str(item.get("desc", "")) if isinstance(item, dict) else ""
+        max_w = min(cur_w, next_w) - 80
+        label_lines = wrap_text(_item_label(item, i), label_font, max_w)[:1]
+        if desc:
+            label_lines = [f"{label_lines[0]} · {desc}"]
+        block_h = len(label_lines) * 42
+        ty = y0 + (layer_h - block_h) / 2 + 19
+        for line in label_lines:
+            draw.text((cx, ty), line, font=label_font, fill=theme["fg"], anchor="mm")
+            ty += 42
+        draw.text((cx - min(cur_w, next_w) / 2 + 26, y0 + 14),
+                  f"{i + 1:02d}", font=num_font, fill=theme["accent"])
+
+
+def render_funnel(spec, size, theme, index, total):
+    img, draw = canvas(size, theme)
+    w, _ = size
+    _draw_stacked_layers(draw, size, theme, spec.get("title", "转化漏斗"),
+                         spec.get("stages") or spec.get("items") or [],
+                         w - 420, 520)
+    draw_footer(draw, index, total, theme, size, draw_footer_font())
+    return img
+
+
+def render_pyramid(spec, size, theme, index, total):
+    img, draw = canvas(size, theme)
+    w, _ = size
+    _draw_stacked_layers(draw, size, theme, spec.get("title", "层级结构"),
+                         spec.get("levels") or spec.get("items") or [],
+                         520, w - 420)
+    draw_footer(draw, index, total, theme, size, draw_footer_font())
+    return img
+
+
+def render_table(spec, size, theme, index, total):
+    img, draw = canvas(size, theme)
+    w, h = size
+    _visual_title(draw, spec.get("title", "对照表"), theme)
+    rows = spec.get("rows") or []
+    headers = spec.get("headers") or []
+    if not rows:
+        draw_footer(draw, index, total, theme, size, draw_footer_font())
+        return img
+    if not headers:
+        first = rows[0]
+        width = len(first) if isinstance(first, (list, tuple)) else len(first.keys())
+        headers = [f"列{i + 1}" for i in range(width)]
+    normalized = []
+    for row in rows:
+        if isinstance(row, dict):
+            normalized.append([row.get(head, "") for head in headers])
+        else:
+            normalized.append(list(row))
+    head_font = load_font(FONT_BOLD, 30)
+    body_font = load_font(FONT_REGULAR, 26)
+    cols = len(headers)
+    gap = 16
+    colw = (w - 240 - gap * (cols - 1)) // cols
+    top, bottom = _info_bounds(size, 250, 190)
+    row_h = (bottom - top) / (len(normalized) + 1)
+    draw.rounded_rectangle([120, top, w - 120, bottom], radius=18, fill=theme["card"])
+    for c, head in enumerate(headers):
+        x = 120 + c * (colw + gap)
+        draw.rounded_rectangle([x, top + 12, x + colw, top + row_h - 8],
+                               radius=10, fill=theme["accent"])
+        for j, line in enumerate(wrap_text(str(head), head_font, colw - 28)[:2]):
+            draw.text((x + colw / 2, top + 28 + j * 38), line,
+                      font=head_font, fill=theme["fg"], anchor="ma")
+    for r, row in enumerate(normalized):
+        y = top + row_h * (r + 1)
+        fill = theme["bg"] if r % 2 == 0 else theme["card"]
+        draw.rectangle([124, y + 4, w - 124, y + row_h - 4], fill=fill)
+        for c, head in enumerate(row[:cols]):
+            x = 120 + c * (colw + gap)
+            lines = wrap_text(str(head), body_font, colw - 28)[:2]
+            ty = y + row_h / 2 - (len(lines) - 1) * 18
+            for line in lines:
+                draw.text((x + colw / 2, ty), line, font=body_font,
+                          fill=theme["fg"], anchor="mm")
+                ty += 36
+    draw_footer(draw, index, total, theme, size, draw_footer_font())
+    return img
+
+
+def render_mindmap(spec, size, theme, index, total):
+    img, draw = canvas(size, theme)
+    w, h = size
+    _visual_title(draw, spec.get("title", "思维导图"), theme)
+    branches = spec.get("branches") or spec.get("items") or []
+    if not branches:
+        draw_footer(draw, index, total, theme, size, draw_footer_font())
+        return img
+    center = str(spec.get("center", "主题"))
+    center_font = load_font(FONT_BOLD, 40)
+    branch_font = load_font(FONT_BOLD, 32)
+    item_font = load_font(FONT_REGULAR, 26)
+    cx, cy = w / 2, h / 2 + 30
+    center_w = max(180, min(360, w // 3))
+    center_h = max(90, min(150, h // 5))
+    draw.rounded_rectangle([cx - center_w / 2, cy - center_h / 2,
+                            cx + center_w / 2, cy + center_h / 2],
+                           radius=22, fill=theme["accent"])
+    for j, line in enumerate(wrap_text(center, center_font, center_w - 48)[:2]):
+        draw.text((cx, cy - 24 + j * 48), line, font=center_font,
+                  fill=theme["fg"], anchor="mm")
+    per_side = -(-len(branches) // 2)
+    box_w = max(120, (w - center_w - 240) // 2)
+    box_h = max(70, min(180, (h - 320) // max(1, per_side) - 20))
+    for i, branch in enumerate(branches[:6]):
+        side = -1 if i % 2 == 0 else 1
+        row = i // 2
+        by = max(260, h // 3) + row * (box_h + 30)
+        bx = cx + side * (center_w / 2 + max(40, w // 16))
+        if side < 0:
+            box = [bx - box_w, by, bx, by + box_h]
+            anchor = (cx - center_w / 2, cy)
+            end = (bx, by + box_h / 2)
+        else:
+            box = [bx, by, bx + box_w, by + box_h]
+            anchor = (cx + center_w / 2, cy)
+            end = (bx, by + box_h / 2)
+        draw.line([anchor, ((anchor[0] + end[0]) / 2, anchor[1]),
+                   ((anchor[0] + end[0]) / 2, end[1]), end],
+                  fill=theme["accent"], width=4, joint="curve")
+        draw.rounded_rectangle(box, radius=16, fill=theme["card"])
+        title = _item_label(branch, i)
+        draw.text((box[0] + 24, box[1] + 20), title,
+                  font=branch_font, fill=theme["fg"])
+        items = branch.get("items", []) if isinstance(branch, dict) else []
+        if isinstance(items, str):
+            items = [items]
+        y = box[1] + 68
+        for item in items[:2]:
+            for line in wrap_text(f"· {item}", item_font, box_w - 48)[:1]:
+                draw.text((box[0] + 24, y), line, font=item_font,
+                          fill=theme["muted"])
+                y += 32
+    draw_footer(draw, index, total, theme, size, draw_footer_font())
+    return img
+
+
+def render_matrix(spec, size, theme, index, total):
+    img, draw = canvas(size, theme)
+    w, h = size
+    _visual_title(draw, spec.get("title", "四象限"), theme)
+    cells = spec.get("cells") or spec.get("items") or spec.get("quadrants") or []
+    top, bottom = _info_bounds(size, 270, 190)
+    left, right = 220, w - 120
+    cx, cy = (left + right) // 2, (top + bottom) // 2
+    draw.line([cx, top, cx, bottom], fill=theme["muted"], width=3)
+    draw.line([left, cy, right, cy], fill=theme["muted"], width=3)
+    x_label = str(spec.get("x_label", ""))
+    y_label = str(spec.get("y_label", ""))
+    if x_label:
+        draw.text((right, bottom + 26), x_label, font=load_font(FONT_BOLD, 28),
+                  fill=theme["accent"], anchor="ra")
+    if y_label:
+        draw.text((left + 10, top - 46), y_label, font=load_font(FONT_BOLD, 28),
+                  fill=theme["accent"])
+    title_font = load_font(FONT_BOLD, 34)
+    desc_font = load_font(FONT_REGULAR, 26)
+    cellw, cellh = (right - left) // 2 - 20, (bottom - top) // 2 - 20
+    for i, cell in enumerate(cells[:4]):
+        r, c = divmod(i, 2)
+        x = left + 10 + c * cellw
+        y = top + 10 + r * cellh
+        draw.rounded_rectangle([x, y, x + cellw - 20, y + cellh - 20],
+                               radius=14, fill=theme["card"])
+        draw.text((x + 24, y + 22), _item_label(cell, i),
+                  font=title_font, fill=theme["accent"])
+        desc = cell.get("desc", "") if isinstance(cell, dict) else ""
+        if desc:
+            draw_lines(draw, wrap_text(str(desc), desc_font, cellw - 70),
+                       desc_font, theme["fg"], x + 24, y + 74, 36)
+    draw_footer(draw, index, total, theme, size, draw_footer_font())
+    return img
+
+
 RENDERERS = {
     "title": render_title,
     "agenda": render_agenda,
@@ -667,6 +990,13 @@ RENDERERS = {
     "chart": render_chart,
     "code": render_code,
     "diagram": render_diagram,
+    "timeline": render_timeline,
+    "kpi": render_kpi,
+    "funnel": render_funnel,
+    "pyramid": render_pyramid,
+    "table": render_table,
+    "mindmap": render_mindmap,
+    "matrix": render_matrix,
 }
 
 

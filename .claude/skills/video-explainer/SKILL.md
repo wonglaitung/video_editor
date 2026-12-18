@@ -95,7 +95,7 @@ python3 .claude/skills/video-explainer/scripts/storyboard.py \
 }
 ```
 
-支持的 `visual.type`：`title` / `agenda`（目录）/ `section`（章节分隔）/ `text` / `bullets` / `compare` / `steps` / `quote` / `image_grid` / `image` / `chart`（bar/line）/ `code` / `diagram` / `ui` / `video`。
+支持的 `visual.type`：`title` / `agenda`（目录）/ `section`（章节分隔）/ `text` / `bullets` / `compare` / `steps` / `quote` / `image_grid` / `image` / `chart`（bar/line）/ `code` / `diagram` / `ui` / `video` / `timeline`（时间轴）/ `kpi`（数字卡）/ `funnel`（漏斗）/ `pyramid`（金字塔）/ `table`（表格）/ `mindmap`（思维导图）/ `matrix`（四象限）。
 
 ### UI motion 矢量动效
 
@@ -130,12 +130,37 @@ python3 .claude/skills/video-explainer/scripts/storyboard.py \
 - `matrix`：2×2 矩阵，`{"cells":[{"title","desc"}]}`
 - `layers`：分层图，`{"layers":[{"tag","label","desc"}]}`
 - `flow`：横向流程，`{"nodes":[{"title","desc"}]}`
-- `tracks`：双轨 + 底部横切层，`{"left":{...},"right":{...},"bottom":{"title","items"}}`
+ - `tracks`：双轨 + 底部横切层，`{"left":{...},"right":{...},"bottom":{"title","items"}}`
+
+### 常见信息图版式
+
+新增 7 种常用信息图，均支持静态渲染；设 `"animate": true` 可逐条出现。
+
+```json
+{"type":"timeline","title":"产品演进","events":[{"date":"2024","title":"起步","desc":"验证需求"},{"date":"2025","title":"扩张","desc":"标准化流程"}]}
+{"type":"timeline","orientation":"vertical","title":"里程碑","items":[{"title":"立项"},{"title":"上线"}]}
+{"type":"kpi","title":"核心指标","cards":[{"value":"92%","label":"准确率","desc":"抽检样本"},{"value":"3.1x","label":"效率提升"}]}
+{"type":"funnel","title":"转化漏斗","stages":[{"label":"访问","desc":"10,000"},{"label":"付费","desc":"320"}]}
+{"type":"pyramid","title":"能力层级","levels":[{"label":"目标","desc":"定义结果"},{"label":"数据","desc":"验证与迭代"}]}
+{"type":"table","title":"方案对照","headers":["维度","方案A","方案B"],"rows":[["成本","低","高"],["速度","快","慢"]]}
+{"type":"mindmap","title":"知识体系","center":"提问哲学","branches":[{"title":"提问","items":["约束","上下文"]},{"title":"验证","items":["可执行","多源"]}]}
+{"type":"matrix","title":"优先级矩阵","x_label":"影响","y_label":"紧迫","cells":[{"title":"立即做","desc":"高影响·高紧迫"},{"title":"少做","desc":"低影响·低紧迫"}]}
+```
+
+字段说明：
+
+- `timeline`：`events` 或 `items`，每项支持 `date`/`time`、`title`/`label`、`desc`；超过 6 项或 `orientation: "vertical"` 自动改竖排。
+- `kpi`：`cards` 或 `items`，每项支持 `value`、`label`、`desc`。
+- `funnel` / `pyramid`：`stages` / `levels` 或 `items`，每项支持 `label`/`title` 与 `desc`。
+- `table`：`headers` 与 `rows`；行可为数组或 `{表头: 值}` 字典。
+- `mindmap`：`center` 与 `branches`，分支支持 `items`。
+- `matrix`：`cells` / `items` / `quadrants`（最多 4 项）+ `x_label` / `y_label`。
+- 逐条动画：`timeline` / `kpi` / `funnel` / `pyramid` / `table` / `mindmap` / `matrix` 同样支持 `animate: true`。
 
 章节页示例：`{"type":"section","number":"02","title":"四类缺口与框架","subtitle":"两轨七控","part":"PART 02 / 05"}`。
 
 - `chart` 默认用 Pillow 绘制；加 `"engine": "matplotlib"` 使用 matplotlib（更精细，支持 `animate`）。
-- `bullets` / `chart` 设 `"animate": true` 启用动画。
+- `bullets` / `chart` / `timeline` / `kpi` / `funnel` / `pyramid` / `table` / `mindmap` / `matrix` 设 `"animate": true` 启用动画。
 - `image_grid` 的 `images` 支持字符串或 `{path, caption}`。
 
 ## 执行步骤

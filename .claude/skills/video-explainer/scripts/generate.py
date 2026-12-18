@@ -418,7 +418,11 @@ def main():
         )
         notes = yt.get("notes") or ""
 
-        priority = ["ui", "diagram", "compare", "steps", "chart", "image_grid", "image", "code", "bullets"]
+        priority = [
+            "ui", "diagram", "timeline", "kpi", "funnel", "pyramid",
+            "table", "mindmap", "matrix", "compare", "steps", "chart",
+            "image_grid", "image", "code", "bullets",
+        ]
         visuals = [s.get("visual") or {} for s in segments_in]
         diagrams = [v for v in visuals if v.get("type") == "diagram"]
         chosen = next((v for v in diagrams if v.get("layout") in ("layers", "tracks")), None)

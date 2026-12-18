@@ -58,6 +58,106 @@
         ],
         "animate": true
       }
+    },
+    {
+      "narration": "把整个过程放到时间轴上，先后关系就清楚了。",
+      "visual": {
+        "type": "timeline",
+        "title": "推进节奏",
+        "events": [
+          {"date": "第1周", "title": "定边界", "desc": "写清目标与禁区"},
+          {"date": "第2周", "title": "跑试点", "desc": "小范围验证"},
+          {"date": "第3周", "title": "看数据", "desc": "决定是否放大"}
+        ],
+        "animate": true
+      }
+    },
+    {
+      "narration": "四个关键数字，决定了这次改造是否值得继续。",
+      "visual": {
+        "type": "kpi",
+        "title": "关键指标",
+        "cards": [
+          {"value": "92%", "label": "准确率", "desc": "抽检样本"},
+          {"value": "3.1x", "label": "效率提升", "desc": "端到端"},
+          {"value": "18", "label": "覆盖场景", "desc": "已上线"},
+          {"value": "0", "label": "重大事故", "desc": "本季度"}
+        ],
+        "animate": true
+      }
+    },
+    {
+      "narration": "从访问到付费，每一步都会筛掉一部分人。",
+      "visual": {
+        "type": "funnel",
+        "title": "转化漏斗",
+        "stages": [
+          {"label": "访问", "desc": "10,000"},
+          {"label": "注册", "desc": "4,200"},
+          {"label": "激活", "desc": "1,800"},
+          {"label": "付费", "desc": "320"}
+        ],
+        "animate": true
+      }
+    },
+    {
+      "narration": "能力从下到上，一层依赖一层。",
+      "visual": {
+        "type": "pyramid",
+        "title": "能力层级",
+        "levels": [
+          {"label": "目标", "desc": "定义结果"},
+          {"label": "方法", "desc": "拆解路径"},
+          {"label": "工具", "desc": "自动执行"},
+          {"label": "数据", "desc": "验证迭代"}
+        ],
+        "animate": true
+      }
+    },
+    {
+      "narration": "三种方案的差异，放在一张表里最直观。",
+      "visual": {
+        "type": "table",
+        "title": "方案对照",
+        "headers": ["维度", "方案A", "方案B"],
+        "rows": [
+          ["成本", "低", "高"],
+          ["速度", "快", "慢"],
+          ["风险", "中", "低"]
+        ],
+        "animate": true
+      }
+    },
+    {
+      "narration": "把主题拆成几条分支，结构一目了然。",
+      "visual": {
+        "type": "mindmap",
+        "title": "知识体系",
+        "center": "提问哲学",
+        "branches": [
+          {"title": "提问", "items": ["约束", "上下文"]},
+          {"title": "验证", "items": ["可执行", "多源"]},
+          {"title": "纠偏", "items": ["变量", "日志"]},
+          {"title": "边界", "items": ["合规", "隐私"]}
+        ],
+        "animate": true
+      }
+    },
+    {
+      "narration": "按影响和紧迫分一下，优先级就清楚了。",
+      "visual": {
+        "type": "matrix",
+        "title": "优先级矩阵",
+        "x_label": "影响",
+        "y_label": "紧迫",
+        "cells": [
+          {"title": "立即做", "desc": "高影响·高紧迫"},
+          {"title": "计划做", "desc": "高影响·低紧迫"},
+          {"title": "委托做", "desc": "低影响·高紧迫"},
+          {"title": "少做", "desc": "低影响·低紧迫"}
+        ],
+        "animate": true
+      }
     }
   ]
 }

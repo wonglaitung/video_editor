@@ -28,6 +28,89 @@
           {"title": "卡流程", "desc": "关键审核", "icon": "lock", "color": "blue"}
         ]
       }
+    },
+    {
+      "narration": "时间轴测试。",
+      "visual": {
+        "type": "timeline",
+        "title": "产品演进",
+        "events": [
+          {"date": "2024", "title": "起步", "desc": "验证需求"},
+          {"date": "2025", "title": "扩张", "desc": "标准化流程"}
+        ],
+        "animate": true
+      }
+    },
+    {
+      "narration": "数字卡测试。",
+      "visual": {
+        "type": "kpi",
+        "title": "核心指标",
+        "cards": [
+          {"value": "92%", "label": "准确率", "desc": "抽检样本"},
+          {"value": "3.1x", "label": "效率提升"}
+        ],
+        "animate": true
+      }
+    },
+    {
+      "narration": "漏斗测试。",
+      "visual": {
+        "type": "funnel",
+        "title": "转化漏斗",
+        "stages": [
+          {"label": "访问", "desc": "10,000"},
+          {"label": "付费", "desc": "320"}
+        ],
+        "animate": true
+      }
+    },
+    {
+      "narration": "金字塔测试。",
+      "visual": {
+        "type": "pyramid",
+        "title": "能力层级",
+        "levels": [
+          {"label": "目标", "desc": "定义结果"},
+          {"label": "数据", "desc": "验证迭代"}
+        ]
+      }
+    },
+    {
+      "narration": "表格测试。",
+      "visual": {
+        "type": "table",
+        "title": "方案对照",
+        "headers": ["维度", "方案A", "方案B"],
+        "rows": [["成本", "低", "高"], ["速度", "快", "慢"]],
+        "animate": true
+      }
+    },
+    {
+      "narration": "思维导图测试。",
+      "visual": {
+        "type": "mindmap",
+        "title": "知识体系",
+        "center": "提问哲学",
+        "branches": [
+          {"title": "提问", "items": ["约束", "上下文"]},
+          {"title": "验证", "items": ["可执行", "多源"]}
+        ]
+      }
+    },
+    {
+      "narration": "四象限测试。",
+      "visual": {
+        "type": "matrix",
+        "title": "优先级矩阵",
+        "x_label": "影响",
+        "y_label": "紧迫",
+        "cells": [
+          {"title": "立即做", "desc": "高影响·高紧迫"},
+          {"title": "少做", "desc": "低影响·低紧迫"}
+        ],
+        "animate": true
+      }
     }
   ]
 }

@@ -74,6 +74,40 @@ def render_chart(spec, size, theme, duration, fps, out, crf, preset, index, tota
     return True
 
 
+PROGRESSIVE_KEYS = {
+    "timeline": ("events", "items"),
+    "kpi": ("cards", "items"),
+    "funnel": ("stages", "items"),
+    "pyramid": ("levels", "items"),
+    "table": ("rows",),
+    "mindmap": ("branches", "items"),
+    "matrix": ("cells", "items", "quadrants"),
+}
+
+
+def render_progressive(spec, key, size, theme, duration, fps, out, crf, preset,
+                       index, total):
+    items = spec.get(key) or []
+    if not items:
+        return False
+    lead = min(0.6, duration * 0.20)
+    per = (duration - lead) / len(items)
+    work = tempfile.mkdtemp(prefix=f"{key}_")
+    try:
+        slides = []
+        for k in range(len(items) + 1):
+            sub = dict(spec)
+            sub[key] = items[:k]
+            path = os.path.join(work, f"k_{k:02d}.png")
+            render_slide(sub, size=size, theme_name=theme,
+                         index=index, total=total).save(path)
+            slides.append((path, lead if k == 0 else per))
+        _encode_concat(slides, size, fps, out, crf, preset)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return True
+
+
 def render_segment(visual, size, theme, duration, fps, out, crf="20", preset="medium",
                    index=1, total=1):
     kind = visual.get("type")
@@ -84,4 +118,8 @@ def render_segment(visual, size, theme, duration, fps, out, crf="20", preset="me
         return render_bullets(visual, size, theme, duration, fps, out, crf, preset, index, total)
     if kind == "chart":
         return render_chart(visual, size, theme, duration, fps, out, crf, preset, index, total)
+    for key in PROGRESSIVE_KEYS.get(kind, ()):
+        if render_progressive(visual, key, size, theme, duration, fps,
+                              out, crf, preset, index, total):
+            return True
     return False
