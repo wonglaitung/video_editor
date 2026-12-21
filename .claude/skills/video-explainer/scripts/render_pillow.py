@@ -276,25 +276,29 @@ def render_compare(spec, size, theme, index, total):
     w, h = size
     title_font = load_font(FONT_BOLD, 56)
     head_font = load_font(FONT_BOLD, 40)
-    body_font = load_font(FONT_REGULAR, 34)
     title = spec.get("title", "对比")
     draw.rectangle([120, 110, 132, 190], fill=theme["accent"])
     draw.text((160, 110), title, font=title_font, fill=theme["fg"])
-    top, bottom, gap = 250, h - 200, 40
+    sides = [spec.get(key, {}) for key in ("left", "right")]
+    max_items = max(len(side.get("items", [])) for side in sides)
+    body_size = 34 if max_items <= 3 else 28
+    line_h = 48 if max_items <= 3 else 32
+    item_gap = 24 if max_items <= 3 else 10
+    body_font = load_font(FONT_REGULAR, body_size)
+    top, bottom, gap = 250, h - 110, 40
     colw = (w - 240 - gap) // 2
-    for col, key in enumerate(("left", "right")):
+    for col, (key, side) in enumerate(zip(("left", "right"), sides)):
         x = 120 + col * (colw + gap)
         draw.rounded_rectangle([x, top, x + colw, bottom], radius=20, fill=theme["card"])
-        side = spec.get(key, {})
         color = theme["accent"] if key == "right" else theme["muted"]
         draw.rectangle([x + 30, top + 36, x + 90, top + 42], fill=color)
         draw.text((x + 30, top + 60), side.get("title", ""), font=head_font, fill=theme["fg"])
-        y = top + 140
-        for item in side.get("items", []):
+        y = top + 120
+        for item in side.get("items", [])[:5]:
             draw.ellipse([x + 30, y + 12, x + 44, y + 26], fill=color)
-            lines = wrap_text(str(item), body_font, colw - 100)
-            y = draw_lines(draw, lines, body_font, theme["fg"], x + 64, y, 48)
-            y += 24
+            lines = wrap_text(str(item), body_font, colw - 100)[:2]
+            y = draw_lines(draw, lines, body_font, theme["fg"], x + 64, y, line_h)
+            y += item_gap
     draw_footer(draw, index, total, theme, size, draw_footer_font())
     return img
 
