@@ -106,13 +106,25 @@ def draw_footer(draw, index, total, theme, size, font):
     draw.text((w - 120, h - 70), f"{index}/{total}", font=font, fill=theme["muted"], anchor="ra")
 
 
-def canvas(size, theme):
-    img = Image.new("RGB", size, theme["bg"])
+def canvas(size, theme, image_path=None, scrim=0.45):
+    if not image_path or not os.path.exists(image_path):
+        img = Image.new("RGB", size, theme["bg"])
+        return img, ImageDraw.Draw(img)
+    src = Image.open(image_path).convert("RGB")
+    scale = max(size[0] / src.width, size[1] / src.height)
+    resized = src.resize((max(size[0], int(src.width * scale)),
+                          max(size[1], int(src.height * scale))),
+                         Image.Resampling.LANCZOS)
+    left = (resized.width - size[0]) // 2
+    top = (resized.height - size[1]) // 2
+    img = resized.crop((left, top, left + size[0], top + size[1]))
+    overlay = Image.new("RGB", size, theme["bg"])
+    img = Image.blend(img, overlay, scrim)
     return img, ImageDraw.Draw(img)
 
 
 def render_title(spec, size, theme, index, total):
-    img, draw = canvas(size, theme)
+    img, draw = canvas(size, theme, spec.get("path"), scrim=0.50)
     w, h = size
     title_font = load_font(FONT_BOLD, 96)
     sub_font = load_font(FONT_REGULAR, 44)
@@ -138,17 +150,24 @@ def render_title(spec, size, theme, index, total):
 def render_bullets(spec, size, theme, index, total):
     img, draw = canvas(size, theme)
     w, h = size
-    title_font = load_font(FONT_BOLD, 64)
-    body_font = load_font(FONT_REGULAR, 46)
+    items = spec.get("items", [])
+    title_font = load_font(FONT_BOLD, 64 if w >= 1600 else 52)
+    n = len(items)
+    body_size = 46 if n <= 3 else (36 if n <= 5 else 30)
+    if w < 1600:
+        body_size = min(body_size, 34)
+    body_font = load_font(FONT_REGULAR, body_size)
+    line_h = int(body_size * 1.35)
+    gap = 34 if n <= 3 else (18 if n <= 5 else 12)
     title = spec.get("title", "")
     draw.rectangle([120, 110, 132, 190], fill=theme["accent"])
     draw.text((160, 110), title, font=title_font, fill=theme["fg"])
-    y = 300
-    for item in spec.get("items", []):
-        draw.ellipse([130, y + 18, 150, y + 38], fill=theme["accent"])
-        lines = wrap_text(str(item), body_font, w - 320)
-        y = draw_lines(draw, lines, body_font, theme["fg"], 180, y, 62)
-        y += 34
+    y = 290 if n <= 3 else (250 if h >= 650 else 210)
+    for item in items:
+        draw.ellipse([130, y + 12, 148, y + 30], fill=theme["accent"])
+        lines = wrap_text(str(item), body_font, w - 320)[:2]
+        y = draw_lines(draw, lines, body_font, theme["fg"], 180, y, line_h)
+        y += gap
     draw_footer(draw, index, total, theme, size, draw_footer_font())
     return img
 
@@ -281,9 +300,10 @@ def render_compare(spec, size, theme, index, total):
     draw.text((160, 110), title, font=title_font, fill=theme["fg"])
     sides = [spec.get(key, {}) for key in ("left", "right")]
     max_items = max(len(side.get("items", [])) for side in sides)
-    body_size = 34 if max_items <= 3 else 28
-    line_h = 48 if max_items <= 3 else 32
-    item_gap = 24 if max_items <= 3 else 10
+    compact = w < 1600
+    body_size = (30 if compact else 34) if max_items <= 3 else (24 if compact else 28)
+    line_h = int(body_size * 1.35)
+    item_gap = 18 if max_items <= 3 else 10
     body_font = load_font(FONT_REGULAR, body_size)
     top, bottom, gap = 250, h - 110, 40
     colw = (w - 240 - gap) // 2
@@ -333,7 +353,7 @@ def render_steps(spec, size, theme, index, total):
 
 
 def render_quote(spec, size, theme, index, total):
-    img, draw = canvas(size, theme)
+    img, draw = canvas(size, theme, spec.get("path"), scrim=0.52)
     w, h = size
     quote_font = load_font(FONT_BOLD, 62)
     author_font = load_font(FONT_REGULAR, 36)
@@ -418,7 +438,7 @@ def render_agenda(spec, size, theme, index, total):
 
 
 def render_section(spec, size, theme, index, total):
-    img, draw = canvas(size, theme)
+    img, draw = canvas(size, theme, spec.get("path"), scrim=0.52)
     w, h = size
     number = spec.get("number", "")
     title = spec.get("title", "")
@@ -641,7 +661,8 @@ def render_diagram(spec, size, theme, index, total):
     img, draw = canvas(size, theme)
     w, h = size
     _diagram_header(draw, spec, theme)
-    top, bottom = 240, h - 190
+    top = min(240, int(h * 0.34))
+    bottom = max(top + 80, h - 190)
     layout = spec.get("layout", "cards")
     if layout == "cards":
         _diagram_cards(draw, spec.get("cards") or spec.get("items") or [], w, top, bottom, theme)
