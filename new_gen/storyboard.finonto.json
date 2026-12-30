@@ -1,0 +1,472 @@
+{
+  "title": "FinOnto：把财务判断变成资产",
+  "description": "以 ontology 为骨架，把财报分析里靠人临场判断的部分沉淀成可版本化、可测试、可回退的资产，再由确定性代码从一份账报生成内部评级报告。",
+  "resolution": [
+    1280,
+    720
+  ],
+  "fps": 30,
+  "theme": "dark",
+  "voice": "zh-CN-XiaoxiaoNeural",
+  "youtube": {
+    "title": "把财务判断变成资产：Ontology 如何从一份年报生成内部评级报告",
+    "title_alternatives": [
+      "纯提示词会猜，Ontology 不猜：一套可回归的财报分析骨架",
+      "一份年报到内部评级报告：确定性财报分析是怎么做到的"
+    ],
+    "subtitle": "本体 · 来源闸门 · 规则库 · 门禁",
+    "description": "FinOnto 用 502 个本体节点、21 条公式约束与来源闸门，把财报分析的判断沉淀成代码可执行资产，从一份年报稳定产出带溯源的解析、现金流预测与内部评级填表。",
+    "tags": [
+      "FinOnto",
+      "Ontology",
+      "财报分析",
+      "确定性",
+      "评级"
+    ],
+    "notes": "本片基于开源项目公开资料整理，用于方法交流。",
+    "hero": {
+      "path": "new_gen/gov_assets/gov_hero.png",
+      "full_bleed": true
+    },
+    "thumbnail_title": "把判断\n变成资产"
+  },
+  "segments": [
+    {
+      "narration": "财报分析里最容易出错的，不是算术，而是靠人临场判断的部分。FinOnto 把这部分变成可版本化、可测试、可回退的资产，剩下的数值计算全部交给确定性代码。本片讲清它如何以本体为骨架，从一份年报生成内部评级报告。",
+      "visual": {
+        "type": "title",
+        "text": "把判断变成资产",
+        "subtitle": "FinOnto · Ontology 驱动的确定性财报分析",
+        "path": "new_gen/gov_assets/gov_hero.png"
+      }
+    },
+    {
+      "narration": "路线图分四部分：本体是什么、从一份账报到财务分析的链路、内部评级报告如何消费本体，以及已验证的结果与边界。",
+      "visual": {
+        "type": "agenda",
+        "title": "本片结构",
+        "items": [
+          "本体：语义骨架与判断权",
+          "链路：一份账报到 parsed.json",
+          "下游：内部评级报告",
+          "结果与边界"
+        ],
+        "path": "new_gen/finonto_assets/fo_ontology.png",
+        "scrim": 0.68
+      }
+    },
+    {
+      "narration": "第一部分，本体。它不是知识图谱，也不是运行时调用模型的抽取平台，而是一份声明式的语义骨架：回答有哪些财务科目、叫什么名字、彼此什么关系。",
+      "visual": {
+        "type": "section",
+        "number": "01",
+        "title": "本体：语义骨架",
+        "subtitle": "科目 · 别名 · 关系",
+        "part": "PART 01 / 04",
+        "path": "new_gen/gov_assets/gov_s1.png"
+      }
+    },
+    {
+      "narration": "当前本体 v0.93 有 502 个节点，覆盖资产负债表、现金流量表、利润表等标准科目；21 条公式与约束；以及 A 股与港股双市场别名，另有通用别名与小节别名，把不同市场、不同说法归到同一标准节点。",
+      "visual": {
+        "type": "kpi",
+        "title": "一张本体的规模",
+        "cards": [
+          {
+            "value": "502",
+            "label": "个节点",
+            "desc": "BS 132 · CF 312 · IS 45 · PL 13"
+          },
+          {
+            "value": "21",
+            "label": "条关系",
+            "desc": "8 公式 + 13 约束"
+          },
+          {
+            "value": "1526",
+            "label": "条别名",
+            "desc": "A股 · 港股 · 通用"
+          }
+        ],
+        "animate": true,
+        "path": "new_gen/finonto_assets/fo_ontology.png",
+        "scrim": 0.64
+      }
+    },
+    {
+      "narration": "本体把财务常识写成可求值表达式，按期间、口径、币种分组执行。比如可用现金等于货币资金减受限资金，自由现金流等于经营现金流减资本开支，利润恒等式约束归母与少数股东损益的关系，现金桥核对经营、投资、筹资与汇率影响之和。",
+      "visual": {
+        "type": "diagram",
+        "layout": "layers",
+        "title": "本体里的公式与约束",
+        "layers": [
+          {
+            "tag": "现金",
+            "label": "可用现金与现金桥",
+            "desc": "可用现金 = 货币资金 − 受限资金"
+          },
+          {
+            "tag": "盈利",
+            "label": "利润恒等式与现金方向",
+            "desc": "归母 + 少数股东 = 全口径"
+          },
+          {
+            "tag": "偿债",
+            "label": "自由现金流覆盖偿债",
+            "desc": "FCF = CFO − capex"
+          },
+          {
+            "tag": "对账",
+            "label": "利润恒等式与现金桥",
+            "desc": "归母 + 少数股东 = 全口径"
+          }
+        ],
+        "path": "new_gen/finonto_assets/fo_ledger.png",
+        "scrim": 0.66
+      }
+    },
+    {
+      "narration": "为什么不用纯提示词？提示词每次靠模型临场理解科目名，说法一变就可能出错，甚至顺带把数字也编出来。本体方案里，科目名由归一化别名表确定，同一市场别名冲突在加载时直接硬失败；数字必须带页码与原文，绝不能凭空产生。",
+      "visual": {
+        "type": "compare",
+        "title": "纯提示词 vs 本体骨架",
+        "left": {
+          "title": "纯提示词",
+          "items": [
+            "临场理解科目名，说法一变就错",
+            "解释与数字可能一起被编造",
+            "无法 diff、回归、回退"
+          ]
+        },
+        "right": {
+          "title": "Ontology 方案",
+          "items": [
+            "别名确定性映射，冲突硬失败",
+            "数值必须带 page 与 quote",
+            "资产可版本化、可回归、可回退"
+          ]
+        },
+        "path": "new_gen/finonto_assets/fo_gate.png",
+        "scrim": 0.66
+      }
+    },
+    {
+      "narration": "判断权也分了层：AI 起草映射候选与规则草稿，人拍板共享资产、假设与基线，确定性代码只裁决机械不变量。原则是：AI 的判断不决，凡涉及共享资产与提交，必须人拍板。",
+      "visual": {
+        "type": "pyramid",
+        "title": "判断权分层",
+        "levels": [
+          {
+            "label": "人",
+            "desc": "拍板资产 · 假设 · 基线 · 提交"
+          },
+          {
+            "label": "代码",
+            "desc": "来源 · 映射 · 勾稽 · 评测门禁"
+          },
+          {
+            "label": "AI",
+            "desc": "起草映射 · 规则 · 错误归因"
+          }
+        ],
+        "animate": true,
+        "path": "new_gen/finonto_assets/fo_loop.png",
+        "scrim": 0.62
+      }
+    },
+    {
+      "narration": "第二部分，从一份账报到财务分析。整条链路产出一个带原文证据的 parsed 文件，再分出两条下游：现金流预测报告，和内部评级报告填表。运行时不接大模型自动映射。",
+      "visual": {
+        "type": "section",
+        "number": "02",
+        "title": "从账报到分析",
+        "subtitle": "A 解析 · C 预测 · B 填表",
+        "part": "PART 02 / 04",
+        "path": "new_gen/gov_assets/gov_s3.png"
+      }
+    },
+    {
+      "narration": "链路从年报 PDF 开始：先导出文本并由人工或 AI 抄成夹具，逐行写下页码与原文；check-source 核对无误后，run 用本体与规则库产出 parsed 文件；这份文件再喂给现金流预测或评级模板填表。",
+      "visual": {
+        "type": "steps",
+        "title": "一份账报的处理链路",
+        "steps": [
+          "导出与抄录",
+          "核对原文",
+          "run 解析",
+          "预测与填表"
+        ],
+        "path": "new_gen/finonto_assets/fo_ledger.png",
+        "scrim": 0.66
+      }
+    },
+    {
+      "narration": "第一道硬底线叫 G001 来源闸门：缺页码或缺原文的 NodeValue 直接丢弃并置空，后续勾稽与规则看到的都是该节点缺失。再加上币种隔离、确定性输出、别名唯一四条不变量，保证系统不会用猜数凑出结论。",
+      "visual": {
+        "type": "bullets",
+        "title": "四条不变量 + 来源闸门",
+        "items": [
+          "G001：无 page 或 quote 的数值强制置空",
+          "币种隔离：只在同期间·口径·币种内勾稽",
+          "确定性：输出显式排序，不依赖日期与随机数",
+          "别名唯一：同市场别名冲突在加载时硬失败"
+        ],
+        "animate": true,
+        "path": "new_gen/finonto_assets/fo_gate.png",
+        "scrim": 0.68
+      }
+    },
+    {
+      "narration": "parsed 文件包含六个部分：解析原样、本体节点、派生值、勾稽结果、规则发现与未映射科目。未映射不是错误，而是本体缺口的待办清单，用来驱动下一轮补别名或节点。",
+      "visual": {
+        "type": "mindmap",
+        "title": "parsed.json 的结构",
+        "center": "parsed.json",
+        "branches": [
+          {
+            "title": "数值",
+            "items": [
+              "raw_rows",
+              "nodes / derived"
+            ]
+          },
+          {
+            "title": "校验",
+            "items": [
+              "checks",
+              "G001 闸门"
+            ]
+          },
+          {
+            "title": "发现",
+            "items": [
+              "findings",
+              "规则命中"
+            ]
+          }
+        ],
+        "animate": true,
+        "path": "new_gen/finonto_assets/fo_rules.png",
+        "scrim": 0.62
+      }
+    },
+    {
+      "narration": "规则库 v0.7 有二十条可触发、可核对的财报陷阱规则。每条提示语都写清三层：观察到什么、可能哪类误报、人工该查什么。规则只给线索，不替人下结论。",
+      "visual": {
+        "type": "table",
+        "title": "规则提示语的三层结构",
+        "headers": [
+          "层次",
+          "内容",
+          "例子"
+        ],
+        "rows": [
+          [
+            "观察到什么",
+            "可观察状态命中",
+            "现金桥不平 · 可用现金为负"
+          ],
+          [
+            "可能误报",
+            "列出常见口径差异",
+            "净变动是否已含汇率"
+          ],
+          [
+            "人工核查",
+            "明确下一步动作",
+            "回查列示与附注后再判断"
+          ]
+        ],
+        "animate": true,
+        "path": "new_gen/finonto_assets/fo_rules.png",
+        "scrim": 0.68
+      }
+    },
+    {
+      "narration": "第三部分，内部评级报告填表。本体只面对通用财报概念，不记录任何模板的 sheet、行号或单元格；模板差异全部隔离在 spreading 这一下游层。",
+      "visual": {
+        "type": "section",
+        "number": "03",
+        "title": "内部评级报告填表",
+        "subtitle": "本体与模板解耦",
+        "part": "PART 03 / 04",
+        "path": "new_gen/gov_assets/gov_s4.png"
+      }
+    },
+    {
+      "narration": "下游治理层由几类资产组成：profile 定义单元格怎么消费标准节点，taxonomy 定义小计段与行能承接什么语义，template rules 与 reconciliation 负责语义约束与对账，repairs 负责修复空白模板的旧公式。标准行必须走本体节点，不许用自定义标签绕过。",
+      "visual": {
+        "type": "diagram",
+        "layout": "cards",
+        "title": "spreading 下游治理层",
+        "cards": [
+          {
+            "title": "Profile",
+            "desc": "单元格消费本体节点与公式"
+          },
+          {
+            "title": "Taxonomy",
+            "desc": "小计段与行的语义分类本体"
+          },
+          {
+            "title": "Reconciliation",
+            "desc": "总额 · 跨表 · 来源完整性对账"
+          },
+          {
+            "title": "Repairs",
+            "desc": "修复空白模板旧链接与公式"
+          }
+        ],
+        "path": "new_gen/finonto_assets/fo_table.png",
+        "scrim": 0.66
+      }
+    },
+    {
+      "narration": "填表是一道层层收窄的门禁：先过 profile 与 taxonomy 校验，再做覆盖预检，缺字段就停下回到解析，绝不猜数或沿用旧值；通过后填表并给每个值附上原文批注，最后独立验证公式、checking 行与对账，任一项不平就不许出确认稿。",
+      "visual": {
+        "type": "funnel",
+        "title": "填表门禁链",
+        "stages": [
+          {
+            "label": "Profile / Taxonomy",
+            "desc": "来源分类与语义硬校验"
+          },
+          {
+            "label": "覆盖预检",
+            "desc": "缺字段即停，不猜数"
+          },
+          {
+            "label": "填表与溯源批注",
+            "desc": "每值附 page 与 quote"
+          },
+          {
+            "label": "独立验证",
+            "desc": "公式 · checking · 对账全平"
+          }
+        ],
+        "animate": true,
+        "path": "new_gen/finonto_assets/fo_verify.png",
+        "scrim": 0.64
+      }
+    },
+    {
+      "narration": "填出的工作簿包含资产负债表、利润表、现金流量表输入页与关键比率页；未解决的分类差异集中列在确认页，写明目前做法、原因、影响与待确认选项，不把未确认项静默写死。",
+      "visual": {
+        "type": "quote",
+        "text": "无依据不产出；不平不出确认稿；未确认不静默写死。",
+        "author": "FinOnto 门禁原则"
+      }
+    },
+    {
+      "narration": "第四部分，已验证的结果与边界。以五十七个评测样本为例，其中四十八份是真实年报夹具，覆盖多个行业与市场的上市公司，全部通过门禁。",
+      "visual": {
+        "type": "section",
+        "number": "04",
+        "title": "结果与边界",
+        "subtitle": "已验证 · 仍有局限",
+        "part": "PART 04 / 04",
+        "path": "new_gen/gov_assets/gov_end.png"
+      }
+    },
+    {
+      "narration": "评测结果：抽取准确率百分之百，幻觉率为零，溯源率百分之百，二十三个期望陷阱全部命中，五十七个样本全部通过；跨进程同哈希，确认结果确定可复现。",
+      "visual": {
+        "type": "kpi",
+        "title": "57 个样本评测结果",
+        "cards": [
+          {
+            "value": "100%",
+            "label": "抽取准确率",
+            "desc": "1431 个期望数值全对"
+          },
+          {
+            "value": "0",
+            "label": "幻觉",
+            "desc": "期望为空全部保持为空"
+          },
+          {
+            "value": "100%",
+            "label": "溯源与陷阱召回",
+            "desc": "23 个陷阱全部命中"
+          }
+        ],
+        "animate": true,
+        "path": "new_gen/finonto_assets/fo_metrics.png",
+        "scrim": 0.66
+      }
+    },
+    {
+      "narration": "以一份完整的港股年报为例：原文核验十六行全过，解析出九十九个本体节点、一百九十一条带溯源数值；填表验证显示二百七十一条公式全部保留、checking 行全零、十四项对账全部通过。这正是「从一份账报生成内部财务分析」的完整闭环。",
+      "visual": {
+        "type": "table",
+        "title": "单份年报全链路实测",
+        "headers": [
+          "环节",
+          "结果"
+        ],
+        "rows": [
+          [
+            "原文核验",
+            "16 / 16 行通过"
+          ],
+          [
+            "解析",
+            "99 节点 · 191 个带溯源数值"
+          ],
+          [
+            "填表验证",
+            "271 公式保留 · checking 全 0"
+          ],
+          [
+            "对账",
+            "14 项全部通过"
+          ]
+        ],
+        "animate": true,
+        "path": "new_gen/finonto_assets/fo_table.png",
+        "scrim": 0.66
+      }
+    },
+    {
+      "narration": "项目越用越准，靠的不是模型自己学会，而是错题回流：新科目补别名或节点，新陷阱补规则与负例，年报本身晋升为夹具与 golden，再跑门禁防止老样本退化。",
+      "visual": {
+        "type": "timeline",
+        "title": "错题回流闭环",
+        "events": [
+          {
+            "date": "01",
+            "title": "暴露缺口",
+            "desc": "新科目或新陷阱"
+          },
+          {
+            "date": "02",
+            "title": "归因到层",
+            "desc": "别名 · 规则 · 模板"
+          },
+          {
+            "date": "03",
+            "title": "固化资产",
+            "desc": "补 YAML 与负例测试"
+          },
+          {
+            "date": "04",
+            "title": "回归门禁",
+            "desc": "verify 防退化"
+          }
+        ],
+        "animate": true,
+        "path": "new_gen/finonto_assets/fo_loop.png",
+        "scrim": 0.66
+      }
+    },
+    {
+      "narration": "边界同样清楚：批量审计四十八份夹具中目前六份直接通过、四十二份因少数关键节点列示口径不同而阻塞；扫描件仍需人工抄录，不做汇率换算，预测只是算术情景，不替代信用审批。把判断变成资产，才让每一步都可追溯、可回退。",
+      "visual": {
+        "type": "quote",
+        "text": "把判断变成资产，让每一步都可追溯、可回归、可回退。",
+        "author": "FinOnto · 结语",
+        "path": "new_gen/gov_assets/gov_end.png"
+      }
+    }
+  ]
+}

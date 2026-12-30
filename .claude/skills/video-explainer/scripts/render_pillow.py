@@ -106,7 +106,14 @@ def draw_footer(draw, index, total, theme, size, font):
     draw.text((w - 120, h - 70), f"{index}/{total}", font=font, fill=theme["muted"], anchor="ra")
 
 
-def canvas(size, theme, image_path=None, scrim=0.45):
+_ACTIVE_BG = {"path": None, "scrim": 0.62}
+
+
+def canvas(size, theme, image_path=None, scrim=None):
+    if image_path is None and _ACTIVE_BG["path"]:
+        image_path, scrim = _ACTIVE_BG["path"], _ACTIVE_BG["scrim"]
+    if scrim is None:
+        scrim = 0.45
     if not image_path or not os.path.exists(image_path):
         img = Image.new("RGB", size, theme["bg"])
         return img, ImageDraw.Draw(img)
@@ -1032,7 +1039,15 @@ def render_slide(spec, size=(1920, 1080), theme_name="dark", index=1, total=1):
         from render_ui import render_snapshot
         return render_snapshot(spec, size=size, theme_name=theme_name)
     renderer = RENDERERS.get(kind, render_bullets)
-    return renderer(spec, size, theme, index, total)
+    bg_path = spec.get("path")
+    prev = dict(_ACTIVE_BG)
+    try:
+        _ACTIVE_BG["path"] = bg_path if bg_path and os.path.exists(bg_path) else None
+        _ACTIVE_BG["scrim"] = float(spec.get("scrim", 0.62))
+        return renderer(spec, size, theme, index, total)
+    finally:
+        _ACTIVE_BG.clear()
+        _ACTIVE_BG.update(prev)
 
 
 if __name__ == "__main__":
