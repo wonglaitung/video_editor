@@ -9,6 +9,7 @@ auto 优先使用本地 CosyVoice2（需 --tts-model），其次 Piper，最后 
 import argparse
 import asyncio
 import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -18,10 +19,44 @@ SR = 44100
 _COSY = {}
 CACHE_DIR = os.environ.get("VIDEO_EDITOR_TTS_CACHE", os.path.expanduser("~/.cache/video_editor/tts"))
 
+DEFAULT_PRONUNCIATION = {
+    "银行": "银航",
+    "行业": "航业",
+    "行号": "航号",
+    "行级": "航级",
+    "十六行": "十六航",
+    "多行": "多航",
+    "整行": "整航",
+    "逐行": "逐航",
+    "一行代码": "一航代码",
+    "两行字幕": "两航字幕",
+}
+_PRONUNCIATION = None
+
+
+def pronunciation_map():
+    global _PRONUNCIATION
+    if _PRONUNCIATION is None:
+        merged = dict(DEFAULT_PRONUNCIATION)
+        path = os.environ.get("VIDEO_EDITOR_PRONUNCIATION")
+        if path and os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                merged.update(json.load(f))
+        _PRONUNCIATION = merged
+    return _PRONUNCIATION
+
+
+def apply_pronunciation(text):
+    out = text
+    for src, dst in sorted(pronunciation_map().items(), key=lambda kv: len(kv[0]), reverse=True):
+        out = out.replace(src, dst)
+    return out
+
 
 def _cache_file(engine, text, voice, rate, model, speaker, command):
     key = "\0".join([
         engine, text, voice or "", rate or "", model or "", speaker or "", command or "",
+        json.dumps(pronunciation_map(), sort_keys=True, ensure_ascii=False),
     ])
     digest = hashlib.sha1(key.encode("utf-8")).hexdigest()
     return os.path.join(CACHE_DIR, digest + ".wav")
@@ -166,6 +201,7 @@ def resolve_engine(engine, model):
 
 def synthesize(text, out, engine="auto", voice=None, rate=None, model=None,
                speaker=None, command=None, cache=True):
+    text = apply_pronunciation(text)
     engine = resolve_engine(engine, model)
     cached = _cache_file(engine, text, voice, rate, model, speaker, command) if cache else None
     if cached and os.path.exists(cached):

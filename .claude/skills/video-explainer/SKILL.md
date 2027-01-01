@@ -174,6 +174,10 @@ python3 .claude/skills/video-explainer/scripts/storyboard.py \
 3. 脚本会：逐段 TTS → 以配音时长渲染画面 → 拼接 → 生成 SRT → 烧录字幕 → 叠加进度条 → 混音导出。
 4. 抽帧与试听检查，必要时调整分镜文案或 `--tail`。
 
+## 读音纠偏
+
+中文 TTS 的多音字偶尔读错（如「行」在银行/行业/行号/行级应读 háng）。`tts.py` 默认在**合成前**把易错词替换为同音字（如「银行→银航」），**字幕仍用原文**；缓存 key 纳入纠偏表，改表即自动重合成。可用环境变量 `VIDEO_EDITOR_PRONUNCIATION=<json路径>` 覆盖或追加自定义映射（格式 `{"错读词": "同音字"}`），无需改代码。
+
 ## TTS 引擎
 
 - `auto`：优先本地 CosyVoice2（需 `--tts-model`），其次 Piper（需模型），最后 edge-tts（联网）。
