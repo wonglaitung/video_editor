@@ -73,4 +73,45 @@ for name, spec in specs.items():
 print("OK visual types: " + ", ".join(specs))
 PY
 
+python3 - "$ROOT" "$WORKDIR" <<'PY'
+import os
+import subprocess
+import sys
+
+root, workdir = sys.argv[1], sys.argv[2]
+sys.path.insert(0, os.path.join(root, ".claude/skills/video-explainer/scripts"))
+from compose import apply_transition, pick_transition
+from generate import check_sources, pick_variant
+from render_pillow import fit_safe, render_slide, set_theme_accent
+from PIL import Image
+
+seq = [pick_transition("auto", i, 0) for i in range(1, 7)]
+assert len(set(seq)) >= 5, f"transition rotation: {seq}"
+for kind in ("fade", "wipeleft", "wiperight", "wipeup", "wipedown", "dissolve"):
+    src = os.path.join(workdir, "src.mp4")
+    dst = os.path.join(workdir, f"tr_{kind}.mp4")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+                    "-i", "color=c=blue:s=320x180:r=30:d=1", src], check=True)
+    apply_transition(src, dst, kind, 1.0, 0.2, 320, 180, 30)
+    assert os.path.exists(dst) and os.path.getsize(dst) > 500, kind
+
+try:
+    check_sources({}, [{"visual": {"type": "kpi"}}], True)
+except SystemExit as e:
+    assert "出处门禁" in str(e)
+else:
+    raise AssertionError("source gate did not fire")
+check_sources({}, [{"visual": {"type": "kpi"}, "source": "年报 p.42"}], True)
+
+assert len({pick_variant("auto", f"ep{i}")["name"] for i in range(20)}) >= 4
+set_theme_accent((255, 0, 0))
+img = render_slide({"type": "kpi", "title": "t", "cards": [{"value": "1", "label": "a"}],
+                    "source": "示例出处"}, size=(640, 360), theme_name="dark")
+assert img.size == (640, 360)
+set_theme_accent(None)
+safe = fit_safe(Image.new("RGB", (1000, 300), (200, 100, 50)), (640, 360))
+assert safe.size == (640, 360)
+print("OK transitions / source gate / safe area / variants")
+PY
+
 echo "smoke test passed"

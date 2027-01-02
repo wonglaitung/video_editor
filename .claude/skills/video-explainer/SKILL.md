@@ -47,8 +47,10 @@ description: 从分镜 JSON 从头生成教程/知识讲解视频，本地或在
 | `--resolution` / `--fps` / `--theme` | 覆盖分镜里的分辨率/帧率/主题（`dark`/`light`/`ui`/`viz`） |
 | `--bgm` / `--bgm-volume` | 背景音乐与音量 |
 | `--bgm-fade` / `--no-duck` | 背景乐淡入淡出秒数（默认 1） / 关闭按旁白自动闪避 |
-| `--transition` | 段落转场：`fade`(默认)/`none` |
-| `--transition-duration` | 淡入淡出时长，默认 0.2 秒 |
+| `--transition` | 段落转场：`auto`(轮换)/`fade`(默认)/`wipeleft`/`wiperight`/`wipeup`/`wipedown`/`dissolve`/`none` |
+| `--transition-duration` | 转场时长，默认 0.2 秒 |
+| `--require-sources` | 出处门禁：含数据段落必须提供 `source` |
+| `--variant` | 每期变体：`auto`/`azure`/`teal`/`violet`/`amber`/`rose` |
 | `--no-progress` | 不叠加顶部进度条 |
 | `--no-youtube` | 不生成 `youtube_description.md` 与 `thumbnail.png` |
 | `--youtube-title` / `--youtube-tags` | 覆盖 YouTube 标题 / 标签（逗号分隔） |
@@ -162,6 +164,13 @@ python3 .claude/skills/video-explainer/scripts/storyboard.py \
 - `chart` 默认用 Pillow 绘制；加 `"engine": "matplotlib"` 使用 matplotlib（更精细，支持 `animate`）。
 - `bullets` / `chart` / `timeline` / `kpi` / `funnel` / `pyramid` / `table` / `mindmap` / `matrix` 设 `"animate": true` 启用动画。
 - `image_grid` 的 `images` 支持字符串或 `{path, caption}`。
+
+## 转场、出处与安全区
+
+- **转场轮换**：`--transition auto`（或分镜根 `"transition": "auto"`）按段轮换 `fade / wipeleft / wiperight / wipeup / wipedown / dissolve`，也可指定单一类型或 `none`；单段可用 `{"transition": "wipeleft"}` 覆盖。转场用 `xfade` 与黑场衔接，时长精确不变。
+- **出处门禁**：`--require-sources`（或根 `"require_sources": true`）开启后，含数据的版式（`kpi`/`chart`/`table`/`timeline`/`funnel`/`pyramid`/`matrix`）必须在段落、`visual` 或根节点提供 `source`，否则拒绝出片；提供后在画面左下角显示「来源：…」页脚。
+- **安全区不裁头**：全出血封面与 `ui` hero 默认用 `fit_safe`（完整主体 + 模糊底衬，不裁头），`video` 段默认等比缩放加黑边而不居中裁切；需要旧版裁切可在根设 `"allow_crop_hero": true` 或在段设 `safe_area: false`。
+- **每期变体**：`--variant auto`（或根 `"variant"`）按分镜自动选定配色/动效档/转场起点，可选 `azure / teal / violet / amber / rose`；根 `section_backgrounds: [路径...]` 提供时，章节页按变体轮转背景，使每期配色、动画与章节画面有变化。
 
 ## 执行步骤
 

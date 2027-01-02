@@ -17,7 +17,15 @@ import tempfile
 
 import soundfile as sf
 
-from compose import build_srt, concat_audio, concat_videos, finalize, add_bgm
+from compose import (
+    add_bgm,
+    apply_transition,
+    build_srt,
+    concat_audio,
+    concat_videos,
+    finalize,
+    pick_transition,
+)
 from render_pillow import render_slide, render_video_overlay, render_keyword_overlay
 import render_animated
 import render_ui
@@ -124,6 +132,42 @@ def auto_section_spec(visual):
 
 
 
+DATA_TYPES = {"kpi", "chart", "table", "timeline", "funnel", "pyramid", "matrix"}
+
+VARIANTS = [
+    {"name": "azure", "accent": (62, 166, 255), "anim_fps": 12},
+    {"name": "teal", "accent": (45, 212, 191), "anim_fps": 14},
+    {"name": "violet", "accent": (167, 139, 250), "anim_fps": 12},
+    {"name": "amber", "accent": (245, 166, 35), "anim_fps": 15},
+    {"name": "rose", "accent": (244, 114, 182), "anim_fps": 13},
+]
+
+
+def pick_variant(value, seed):
+    if value in (None, "auto"):
+        idx = int(hashlib.sha1(str(seed).encode("utf-8")).hexdigest()[:8], 16) % len(VARIANTS)
+        return dict(VARIANTS[idx], index=idx)
+    for idx, v in enumerate(VARIANTS):
+        if v["name"] == value or str(idx + 1) == str(value):
+            return dict(v, index=idx)
+    sys.exit(f"未知变体: {value}（可选 auto / {' / '.join(v['name'] for v in VARIANTS)}）")
+
+
+def check_sources(data, segments_in, required):
+    if not required:
+        return
+    missing = []
+    for i, item in enumerate(segments_in, 1):
+        visual = item.get("visual") or {}
+        if visual.get("type") not in DATA_TYPES:
+            continue
+        src = item.get("source") or visual.get("source") or data.get("sources")
+        if not src:
+            missing.append(i)
+    if missing:
+        sys.exit(f"[出处门禁] 含数据的段落缺少 source：{missing}（可在段落、visual 或根节点提供 source）")
+
+
 def parse_resolution(value, default=(1920, 1080)):
     if not value:
         return default
@@ -158,7 +202,8 @@ def main():
     parser.add_argument("--crf", default="20")
     parser.add_argument("--preset", default="medium")
     parser.add_argument("--no-progress", action="store_true")
-    parser.add_argument("--transition", default="fade", choices=["fade", "none"], help="段落转场")
+    parser.add_argument("--transition", default=None,
+                        help="段落转场：auto（轮换）/ fade / wipeleft / wiperight / wipeup / wipedown / dissolve / none")
     parser.add_argument("--transition-duration", type=float, default=0.2)
     parser.add_argument("--bgm", default=None)
     parser.add_argument("--bgm-volume", type=float, default=0.15)
@@ -180,6 +225,10 @@ def main():
     parser.add_argument("--comfy-workflow", default=None, help="ComfyUI API 工作流（默认 MiniMax H3 T2V）")
     parser.add_argument("--comfy-timeout", type=int, default=1800)
     parser.add_argument("--no-comfy-cache", action="store_true")
+    parser.add_argument("--require-sources", action="store_true",
+                        help="出处门禁：含数据的段落必须提供 source，否则拒绝出片")
+    parser.add_argument("--variant", default=None,
+                        help="每期变体：auto（按分镜自动选）/ azure / teal / violet / amber / rose")
     parser.add_argument("--keep-work", action="store_true")
     args = parser.parse_args()
 
@@ -193,13 +242,22 @@ def main():
     segments_in = data.get("segments") or []
     if not segments_in:
         sys.exit("分镜为空")
+    check_sources(data, segments_in, args.require_sources or data.get("require_sources", False))
 
     width, height = parse_resolution(args.resolution or data.get("resolution"))
     width, height = even(width), even(height)
     fps = args.fps or int(data.get("fps", 30))
     theme = args.theme or data.get("theme", "dark")
+    transition = args.transition or data.get("transition") or "fade"
+    variant = pick_variant(args.variant or data.get("variant"), args.storyboard)
+    transition_offset = variant["index"]
+    from render_pillow import set_theme_accent
+    set_theme_accent(variant["accent"])
+    section_backgrounds = data.get("section_backgrounds") or []
+    section_no = 0
     work = tempfile.mkdtemp(prefix="explainer_")
-    print(f"segments={len(segments_in)} {width}x{height}@{fps} theme={theme} mode={mode} work={work}")
+    print(f"segments={len(segments_in)} {width}x{height}@{fps} theme={theme} mode={mode} "
+          f"transition={transition} variant={variant['name']} work={work}")
 
     segments = []
     sections = []
@@ -208,7 +266,17 @@ def main():
     start = 0.0
     for i, item in enumerate(segments_in, 1):
         narration = item.get("narration") or item.get("text") or ""
-        visual = item.get("visual") or {"type": "bullets", "title": narration[:16], "items": [narration]}
+        visual = dict(item.get("visual") or {"type": "bullets", "title": narration[:16], "items": [narration]})
+        if (item.get("source") or visual.get("source") or data.get("sources")) and not visual.get("source"):
+            visual["source"] = item.get("source") or data.get("sources")
+        if visual.get("type") == "ui" and "anim_fps" not in visual:
+            visual["anim_fps"] = variant["anim_fps"]
+        if visual.get("type") == "section":
+            if section_backgrounds and not visual.get("path"):
+                visual["path"] = section_backgrounds[
+                    (section_no + variant["index"]) % len(section_backgrounds)
+                ]
+            section_no += 1
         if visual.get("type") == "section" or (
             visual.get("type") in ("video", "ui") and visual.get("part")
         ):
@@ -224,16 +292,14 @@ def main():
         audio_dur = info.frames / info.samplerate
         total = audio_dur + args.tail
 
-        fade = args.transition != "none" and item.get("transition", "fade") != "none"
         td = min(args.transition_duration, total / 4)
-        vf_parts = [f"scale={width}:{height}"]
-        if fade:
-            vf_parts.append(f"fade=t=in:st=0:d={td:.3f}")
-            vf_parts.append(f"fade=t=out:st={total - td:.3f}:d={td:.3f}")
-        vf_parts.append("format=yuv420p")
-        vf = ",".join(vf_parts)
+        vf = f"scale={width}:{height},format=yuv420p"
+        seg_transition = pick_transition(
+            item.get("transition") or transition, i, transition_offset
+        )
 
         seg_video = os.path.join(work, f"seg_{i:02d}.mp4")
+        seg_raw = os.path.join(work, f"seg_{i:02d}_raw.mp4")
         built = False
         video_spec = None
         auto_comfy = False
@@ -285,16 +351,19 @@ def main():
                 else:
                     raise
             else:
-                video_parts = [
-                    f"scale={width}:{height}:force_original_aspect_ratio=increase",
-                    f"crop={width}:{height}",
-                    f"fps={fps}",
-                ]
-                post = []
-                if fade:
-                    post.append(f"fade=t=in:st=0:d={td:.3f}")
-                    post.append(f"fade=t=out:st={total - td:.3f}:d={td:.3f}")
-                post.append("format=yuv420p")
+                if video_spec.get("safe_area", not data.get("allow_crop_hero", False)):
+                    video_parts = [
+                        f"scale={width}:{height}:force_original_aspect_ratio=decrease",
+                        f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:black",
+                        f"fps={fps}",
+                    ]
+                else:
+                    video_parts = [
+                        f"scale={width}:{height}:force_original_aspect_ratio=increase",
+                        f"crop={width}:{height}",
+                        f"fps={fps}",
+                    ]
+                post = ["format=yuv420p"]
                 keyword = video_spec.get("keyword")
                 section_overlay = any(
                     video_spec.get(k) for k in ("number", "title", "subtitle", "part")
@@ -315,7 +384,7 @@ def main():
                         "-loop", "1", "-framerate", str(fps), "-i", overlay_png,
                         "-t", f"{total:.3f}", "-filter_complex", fc, "-map", "[v]", "-an",
                         "-c:v", "libx264", "-crf", args.crf, "-preset", "veryfast",
-                        "-pix_fmt", "yuv420p", "-r", str(fps), seg_video,
+                        "-pix_fmt", "yuv420p", "-r", str(fps), seg_raw,
                     ], check=True)
                 else:
                     post = ",".join(video_parts + post)
@@ -323,32 +392,24 @@ def main():
                         "ffmpeg", "-y", "-stream_loop", "-1", "-i", clip,
                         "-t", f"{total:.3f}", "-vf", post, "-an",
                         "-c:v", "libx264", "-crf", args.crf, "-preset", "veryfast",
-                        "-pix_fmt", "yuv420p", "-r", str(fps), seg_video,
+                        "-pix_fmt", "yuv420p", "-r", str(fps), seg_raw,
                     ], check=True)
                 built = True
 
         if not built and visual.get("type") == "ui":
             render_ui.render_segment(
-                visual, (width, height), theme, total, fps, seg_video,
+                visual, (width, height), theme, total, fps, seg_raw,
                 crf=args.crf, preset="veryfast", index=i, total=len(segments_in),
-                fade=fade, fade_duration=td,
+                fade=False,
             )
             built = True
 
         if not built:
             animated = visual.get("animate") and render_animated.render_segment(
-                visual, (width, height), theme, total, fps,
-                os.path.join(work, f"seg_{i:02d}_raw.mp4"),
+                visual, (width, height), theme, total, fps, seg_raw,
                 crf=args.crf, preset="veryfast", index=i, total=len(segments_in),
             )
-            if animated:
-                subprocess.run([
-                    "ffmpeg", "-y", "-i", os.path.join(work, f"seg_{i:02d}_raw.mp4"),
-                    "-t", f"{total:.3f}", "-vf", vf, "-an",
-                    "-c:v", "libx264", "-crf", args.crf, "-preset", "veryfast",
-                    "-pix_fmt", "yuv420p", "-r", str(fps), seg_video,
-                ], check=True)
-            else:
+            if not animated:
                 png = os.path.join(work, f"seg_{i:02d}.png")
                 if visual.get("type") == "chart" and visual.get("engine") == "matplotlib":
                     import render_mpl
@@ -359,8 +420,13 @@ def main():
                     "ffmpeg", "-y", "-loop", "1", "-framerate", str(fps), "-i", png,
                     "-t", f"{total:.3f}", "-vf", vf, "-an",
                     "-c:v", "libx264", "-crf", args.crf, "-preset", "veryfast",
-                    "-pix_fmt", "yuv420p", "-r", str(fps), seg_video,
+                    "-pix_fmt", "yuv420p", "-r", str(fps), seg_raw,
                 ], check=True)
+
+        apply_transition(
+            seg_raw, seg_video, seg_transition, total, td,
+            width, height, fps, crf=args.crf, preset="veryfast",
+        )
 
         segments.append({
             "audio": audio, "audio_dur": audio_dur, "total": total,
@@ -476,7 +542,7 @@ def main():
         thumb_title = yt.get("thumbnail_title") or title
         thumb = youtube.make_thumbnail(
             thumb_title, subtitle, thumb_src, os.path.join(outdir, "thumbnail.png"),
-            full_bleed=full_bleed,
+            full_bleed=full_bleed, safe_area=not data.get("allow_crop_hero", False),
         )
         desc = youtube.make_description(
             title, summary, sections, tags, notes,

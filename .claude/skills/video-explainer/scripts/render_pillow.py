@@ -8,7 +8,7 @@ Pillow 幻灯片渲染器：把分镜段落渲染成 1920x1080 图片
 import glob
 import os
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 THEMES = {
     "dark": {
@@ -107,6 +107,31 @@ def draw_footer(draw, index, total, theme, size, font):
 
 
 _ACTIVE_BG = {"path": None, "scrim": 0.62}
+_ACTIVE_ACCENT = {"rgb": None}
+
+
+def fit_safe(src, size, bg=(8, 10, 14)):
+    w, h = size
+    contained = src.copy()
+    contained.thumbnail((w, h), Image.Resampling.LANCZOS)
+    backdrop = src.copy()
+    scale = max(w / backdrop.width, h / backdrop.height)
+    backdrop = backdrop.resize((max(w, int(backdrop.width * scale)),
+                                max(h, int(backdrop.height * scale))),
+                               Image.Resampling.LANCZOS)
+    left = (backdrop.width - w) // 2
+    top = (backdrop.height - h) // 2
+    backdrop = backdrop.crop((left, top, left + w, top + h))
+    backdrop = backdrop.filter(ImageFilter.GaussianBlur(radius=min(w, h) * 0.04))
+    backdrop = Image.blend(backdrop, Image.new("RGB", size, bg), 0.35)
+    px = (w - contained.width) // 2
+    py = (h - contained.height) // 2
+    backdrop.paste(contained, (px, py))
+    return backdrop
+
+
+def set_theme_accent(rgb):
+    _ACTIVE_ACCENT["rgb"] = tuple(rgb) if rgb else None
 
 
 def canvas(size, theme, image_path=None, scrim=None):
@@ -1033,7 +1058,9 @@ RENDERERS = {
 
 
 def render_slide(spec, size=(1920, 1080), theme_name="dark", index=1, total=1):
-    theme = THEMES.get(theme_name, THEMES["dark"])
+    theme = dict(THEMES.get(theme_name, THEMES["dark"]))
+    if _ACTIVE_ACCENT["rgb"] is not None:
+        theme["accent"] = _ACTIVE_ACCENT["rgb"]
     kind = spec.get("type", "bullets")
     if kind == "ui":
         from render_ui import render_snapshot
@@ -1044,10 +1071,22 @@ def render_slide(spec, size=(1920, 1080), theme_name="dark", index=1, total=1):
     try:
         _ACTIVE_BG["path"] = bg_path if bg_path and os.path.exists(bg_path) else None
         _ACTIVE_BG["scrim"] = float(spec.get("scrim", 0.62))
-        return renderer(spec, size, theme, index, total)
+        img = renderer(spec, size, theme, index, total)
     finally:
         _ACTIVE_BG.clear()
         _ACTIVE_BG.update(prev)
+    source = spec.get("source")
+    if source:
+        text = source if isinstance(source, str) else " · ".join(str(x) for x in source)
+        draw = ImageDraw.Draw(img)
+        font = load_font(FONT_REGULAR, max(18, int(size[1] * 0.027)))
+        max_w = size[0] - 260
+        lines = wrap_text("来源：" + text, font, max_w)[:2]
+        y = size[1] - 40 - len(lines) * (font.size + 4)
+        for line in lines:
+            draw.text((120, y), line, font=font, fill=theme["muted"])
+            y += font.size + 4
+    return img
 
 
 if __name__ == "__main__":

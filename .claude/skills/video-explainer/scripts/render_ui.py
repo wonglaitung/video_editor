@@ -630,12 +630,16 @@ def render_hero(spec, size, time, duration):
         return None
     w, h = size
     src = Image.open(path).convert("RGB")
-    zoom = 1.03 - 0.03 * ease_out_cubic(min(1.0, time / 3.0))
-    scale = max(w / src.width, h / src.height) * zoom
-    resized = src.resize((max(w, int(src.width * scale)), max(h, int(src.height * scale))), Image.Resampling.LANCZOS)
-    left = (resized.width - w) // 2
-    top = (resized.height - h) // 2
-    img = resized.crop((left, top, left + w, top + h)).convert("RGBA")
+    if spec.get("safe_area", False):
+        from render_pillow import fit_safe
+        img = fit_safe(src, size).convert("RGBA")
+    else:
+        zoom = 1.03 - 0.03 * ease_out_cubic(min(1.0, time / 3.0))
+        scale = max(w / src.width, h / src.height) * zoom
+        resized = src.resize((max(w, int(src.width * scale)), max(h, int(src.height * scale))), Image.Resampling.LANCZOS)
+        left = (resized.width - w) // 2
+        top = (resized.height - h) // 2
+        img = resized.crop((left, top, left + w, top + h)).convert("RGBA")
 
     overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     od = ImageDraw.Draw(overlay)

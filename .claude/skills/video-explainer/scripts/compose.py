@@ -19,6 +19,49 @@ def run(cmd):
     subprocess.run(cmd, check=True)
 
 
+TRANSITIONS = ("fade", "wipeleft", "wiperight", "wipeup", "wipedown", "dissolve")
+
+
+def pick_transition(kind, index, offset=0):
+    if kind == "auto" or kind is None:
+        return TRANSITIONS[(index - 1 + offset) % len(TRANSITIONS)]
+    if kind in TRANSITIONS or kind == "none":
+        return kind
+    raise ValueError(f"未知转场: {kind}")
+
+
+def apply_transition(src, out, kind, duration, td, width, height, fps, crf="20", preset="veryfast"):
+    if kind == "none" or td <= 0 or duration <= td * 2:
+        if os.path.abspath(src) != os.path.abspath(out):
+            run(["ffmpeg", "-y", "-v", "error", "-i", src, "-c", "copy", out])
+        return
+    fade = kind == "fade"
+    kind = "fade" if kind == "dissolve" else kind
+    td = min(td, duration / 4)
+    if fade:
+        run([
+            "ffmpeg", "-y", "-v", "error", "-i", src,
+            "-vf", f"fade=t=in:st=0:d={td:.3f},fade=t=out:st={duration - td:.3f}:d={td:.3f},"
+                   f"format=yuv420p",
+            "-an", "-c:v", "libx264", "-crf", crf, "-preset", preset,
+            "-pix_fmt", "yuv420p", "-r", str(fps), out,
+        ])
+        return
+    fc = (
+        f"[0:v]fps={fps},scale={width}:{height},format=yuv420p,setpts=PTS-STARTPTS[seg];"
+        f"color=c=black:s={width}x{height}:r={fps}:d={td:.3f},format=yuv420p[bin];"
+        f"color=c=black:s={width}x{height}:r={fps}:d={td:.3f},format=yuv420p[bout];"
+        f"[bin][seg]xfade=transition={kind}:duration={td:.3f}:offset=0[enter];"
+        f"[enter][bout]xfade=transition={kind}:duration={td:.3f}:offset={duration - td:.3f}[v]"
+    )
+    run([
+        "ffmpeg", "-y", "-v", "error", "-i", src,
+        "-filter_complex", fc, "-map", "[v]", "-an",
+        "-c:v", "libx264", "-crf", crf, "-preset", preset,
+        "-pix_fmt", "yuv420p", "-r", str(fps), out,
+    ])
+
+
 def concat_videos(paths, out):
     with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
         for path in paths:

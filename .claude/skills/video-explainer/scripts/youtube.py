@@ -53,9 +53,11 @@ def _fit_lines(text, max_width, start, max_lines=2, bold=True):
     return lines, font, size
 
 
-def make_thumbnail(title, subtitle, right_img, out, output_label="", full_bleed=False):
+def make_thumbnail(title, subtitle, right_img, out, output_label="", full_bleed=False,
+                   safe_area=True):
     if full_bleed and right_img and os.path.exists(right_img):
-        return make_hero_thumbnail(title, subtitle, right_img, out, output_label)
+        return make_hero_thumbnail(title, subtitle, right_img, out, output_label,
+                                   safe_area=safe_area)
 
     img = Image.new("RGB", (W, H), BG)
     draw = ImageDraw.Draw(img)
@@ -96,13 +98,17 @@ def make_thumbnail(title, subtitle, right_img, out, output_label="", full_bleed=
     return out
 
 
-def make_hero_thumbnail(title, subtitle, image_path, out, output_label=""):
+def make_hero_thumbnail(title, subtitle, image_path, out, output_label="", safe_area=True):
     src = Image.open(image_path).convert("RGB")
-    scale = max(W / src.width, H / src.height)
-    src = src.resize((max(W, int(src.width * scale)), max(H, int(src.height * scale))), Image.LANCZOS)
-    left = (src.width - W) // 2
-    top = (src.height - H) // 2
-    img = src.crop((left, top, left + W, top + H)).convert("RGBA")
+    if safe_area:
+        from render_pillow import fit_safe
+        img = fit_safe(src, (W, H)).convert("RGBA")
+    else:
+        scale = max(W / src.width, H / src.height)
+        src = src.resize((max(W, int(src.width * scale)), max(H, int(src.height * scale))), Image.LANCZOS)
+        left = (src.width - W) // 2
+        top = (src.height - H) // 2
+        img = src.crop((left, top, left + W, top + H)).convert("RGBA")
 
     overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     od = ImageDraw.Draw(overlay)
